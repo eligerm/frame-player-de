@@ -60,3 +60,13 @@ pub fn de_canonical_media_path(path: String) -> Result<String, String> {
     if !p.is_absolute() || !p.is_file() { return Err("not a local movie file".into()); }
     Ok(crate::short_form(&p.canonicalize().map_err(|e| e.to_string())?))
 }
+
+/// Cache identity for local subtitle selection. Replacements at the same path must re-match.
+#[tauri::command]
+pub fn de_media_fingerprint(path: String) -> Result<String, String> {
+    let p = Path::new(&path);
+    if !p.is_absolute() || !p.is_file() { return Err("not a local media file".into()); }
+    let m = p.metadata().map_err(|e| e.to_string())?;
+    let modified = m.modified().map_err(|e| e.to_string())?.duration_since(std::time::UNIX_EPOCH).map_err(|e| e.to_string())?.as_nanos();
+    Ok(format!("{}:{}:{}", identity(p, &m), m.len(), modified))
+}

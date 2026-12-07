@@ -1,3 +1,4 @@
+import { beginPlaybackTransition } from '../de/media-guard';
 /**
  * Booting mpv and handing it files: `initPlayer` (options, observers, events),
  * the hooks the page passes it, and `loadFiles`, which reads those hooks too —
@@ -362,6 +363,11 @@ function applyPendingAttachments() {
  * — the whole set usually arrives in one drop.
  */
 export async function loadFiles(paths: string[]) {
+  const release = beginPlaybackTransition();
+  if (!release) { showOsd('Media cleanup is finishing. Please try again.'); return undefined; }
+  try { return await loadFilesUnlocked(paths); } finally { release(); }
+}
+async function loadFilesUnlocked(paths: string[]) {
   if (paths.length === 0) return;
   const videos: string[] = [];
   const subs: string[] = [];

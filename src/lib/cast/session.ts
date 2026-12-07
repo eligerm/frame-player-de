@@ -1,3 +1,4 @@
+import { beginPlaybackTransition } from '../de/media-guard';
 /**
  * Starting a session on each transport, the status poll that runs it, and the
  * queue it follows. One module because these call one another in a circle —
@@ -52,7 +53,12 @@ let sawPlayback = false;
  * starts, and every exit path below replaces it — success (the poll's first
  * "playing"), each distinct failure, and the firewall timeout.
  */
-export async function castCurrentFile(
+export async function castCurrentFile(device: TvDevice, opts: { keepSession?: boolean; forceTransport?: Transport } = {}) {
+  const release = beginPlaybackTransition();
+  if (!release) { showOsd('Media cleanup is finishing. Please try again.'); return false; }
+  try { return await castCurrentFileUnlocked(device, opts); } finally { release(); }
+}
+async function castCurrentFileUnlocked(
   device: TvDevice,
   opts: { keepSession?: boolean; forceTransport?: Transport } = {},
 ): Promise<boolean> {
@@ -354,12 +360,14 @@ async function castOverDlna(device: TvDevice, src: string, keep = false): Promis
     cast.state = 'preparing';
     try {
       dlnaPath = await prepareDialogue(src);
-      if (!cast.active) return false;
+      if (!cast.active || session.currentDevice !== device || session.castSrcPath !== src) return false;
       session.preparedPath = dlnaPath;
       session.preparedHidden = isPrivatePath(src);
     } catch (e) {
       dialogue.error = String(e);
-      await endCast({ osd: 'Dialogue preparation failed', resumeLocal: false });
+      if (cast.active && session.currentDevice === device && session.castSrcPath === src) {
+        await endCast({ osd: 'Dialogue preparation failed', resumeLocal: false });
+      }
       return false;
     }
   }
@@ -399,7 +407,12 @@ async function castOverDlna(device: TvDevice, src: string, keep = false): Promis
  * `keep` is the queue following on a live route: a new item on the same
  * player, no list.
  */
-export async function castOverAirPlay(anchor: Anchor | null, keep = false): Promise<boolean> {
+export async function castOverAirPlay(anchor: Anchor | null, keep = false) {
+  const release = beginPlaybackTransition();
+  if (!release) { showOsd('Media cleanup is finishing. Please try again.'); return false; }
+  try { return await castOverAirPlayUnlocked(anchor, keep); } finally { release(); }
+}
+async function castOverAirPlayUnlocked(anchor: Anchor | null, keep = false): Promise<boolean> {
   if (!IS_MAC) return false;
   if (!keep) fellBack = false;
   const path = player.filePath;

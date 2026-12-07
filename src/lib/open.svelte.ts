@@ -1,3 +1,4 @@
+import { withMediaDeletion } from './de/media-guard';
 /**
  * How a source becomes a playing file: the link box, torrents, and the
  * indicator that says something slow is under way.
@@ -818,7 +819,10 @@ export async function clearTorrentCache() {
   // every root and can fail per folder, and "Freed 0 B" over a cache that is
   // still full is the same lie in a different place.
   try {
-    const freed = await withDeadline(invoke<number>('torrent_clear_cache'));
+    const freed = await withDeadline(withMediaDeletion(() => {
+      if (player.filePath) throw new Error('Close playback before clearing all downloads.');
+      return invoke<number>('torrent_clear_cache');
+    }));
     showOsd(t('torrent.cache_cleared', { size: fmtSize(freed) }));
   } catch (e) {
     reportDeleteFailure(e);
@@ -1003,7 +1007,10 @@ export async function deleteWatchedFiles(row: TorrentRow) {
   opening.rowBusy = row.folder;
   try {
     const freed = await withDeadline(
-      invoke<number>('torrent_forget_files', { path: row.path, names }),
+      withMediaDeletion(() => {
+        if (torrentIsPlaying(row)) throw new Error('This download is playing; files kept.');
+        return invoke<number>('torrent_forget_files', { path: row.path, names });
+      }),
     );
     showOsd(t('torrent.cache_cleared', { size: fmtSize(freed) }));
   } catch (e) {

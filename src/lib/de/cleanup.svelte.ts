@@ -11,6 +11,7 @@ import { playback } from '../playback.svelte';
 import { player } from '../player.svelte';
 import { isLocalFile, parseTorrentUrl } from '../source';
 import { showOsd } from '../osd.svelte';
+import { beginMediaDeletion, playbackGeneration } from './media-guard';
 import { setQuitHandler } from './quit-interceptor';
 import { movieInFolder, shouldOfferCleanup, type CleanupSnapshot } from './cleanup-policy';
 
@@ -28,7 +29,7 @@ let active: Promise<boolean> | null = null;
 const asked = new Set<string>();
 const snapshot = (): CleanupSnapshot | null => {
   const source = session.castSrcPath ?? player.filePath;
-  return source ? { source, position: playback.position, duration: playback.duration, paused: playback.paused,
+  return source ? { source, generation: playbackGeneration(), position: playback.position, duration: playback.duration, paused: playback.paused,
     prepared: session.preparedPath ? [session.preparedPath] : [] } : null;
 };
 async function planFor(s: CleanupSnapshot): Promise<Plan | null> {
@@ -50,36 +51,64 @@ async function planFor(s: CleanupSnapshot): Promise<Plan | null> {
 async function retain(plan: Plan) {
   if (plan.variants.length) await invoke('de_retain_variants', { paths: plan.variants });
 }
-async function remove(plan: Plan) {
+function assertSameSource(plan: Plan) {
   const now = snapshot();
-  if (now && now.source !== plan.snapshot.source) throw new Error('The playing file changed. Nothing was removed.');
-  // Only the explicit Delete decision can stop playback. Neither a prompt nor Retain stops it.
-  if (cast.active) await endCast({ osd: 'Clearing selected media', resumeLocal: false });
-  await command('stop');
-  // Confirm mpv has released the current file before touching its data.
-  for (let n = 0; n < 60; n++) {
-    if (!await getProperty('path', 'string').catch(() => '')) break;
-    if (n === 59) throw new Error('The player is still using the file. Nothing was removed.');
-    await new Promise(r => setTimeout(r, 50));
-  }
-  // Remove only this movie, never the other unwatched episodes in its torrent.
-  if (plan.local && plan.row) {
-    await invoke('torrent_forget_exact', { path: plan.row.path, file: plan.local });
-  } else if (plan.local) {
-    await invoke('trash_file', { path: plan.local });
-  }
-  const exists = await invoke<boolean[]>('paths_exist', { paths: plan.variants });
-  const remaining = plan.variants.filter((_, i) => exists[i]);
-  if (remaining.length) await invoke('de_delete_variants', { paths: remaining });
-  forgetRecent(plan.snapshot.source);
-  showOsd('Selected movie and cached TV mixes cleared.');
+  if (playbackGeneration() !== plan.snapshot.generation || (now && now.source !== plan.snapshot.source)) throw new Error('The playing file changed. Cleanup cancelled.');
+}
+async function assertIdle(generation: number) {
+  const check = () => {
+    if (playbackGeneration() !== generation || snapshot() || cast.active) throw new Error('Playback started. Cleanup cancelled.');
+  };
+  check();
+  // The native player can be opening a file before its mirrored path arrives.
+  if (await getProperty('idle-active', 'flag') !== true) throw new Error('The player is not idle. Files kept.');
+  check();
+}
+async function remove(plan: Plan) {
+  const release = beginMediaDeletion();
+  try {
+    assertSameSource(plan);
+    cancelAdvance();
+    // Only an explicit Delete stops playback. Validate again after every wait.
+    if (cast.active) await endCast({ osd: 'Clearing selected media', resumeLocal: false, requireDisconnect: true });
+    assertSameSource(plan);
+    await command('stop');
+    for (let n = 0; n < 60; n++) {
+      assertSameSource(plan);
+      // A failed query is not evidence that the player released the file.
+      const idle = await getProperty('idle-active', 'flag');
+      assertSameSource(plan);
+      if (idle === true) break;
+      if (n === 59) throw new Error('The player is still using a file. Cleanup cancelled.');
+      await new Promise(r => setTimeout(r, 50));
+    }
+    assertSameSource(plan);
+    if (plan.local && plan.row) {
+      await invoke('torrent_forget_exact', { path: plan.row.path, file: plan.local });
+    } else if (plan.local) {
+      await invoke('trash_file', { path: plan.local });
+    }
+    assertSameSource(plan);
+    const exists = await invoke<boolean[]>('paths_exist', { paths: plan.variants });
+    assertSameSource(plan);
+    const remaining = plan.variants.filter((_, i) => exists[i]);
+    if (remaining.length) await invoke('de_delete_variants', { paths: remaining });
+    forgetRecent(plan.snapshot.source);
+    showOsd('Selected movie and cached TV mixes cleared.');
+  } finally { release(); }
+}
+async function reportCleanupFailure(e: unknown) {
+  // Native OSD is invisible on an idle start screen; keep failures reviewable.
+  showOsd('Cleanup could not finish; the app remains open.', { sub: String(e) });
+  await withFileDialog(() => message(`Cleanup was cancelled. The app remains open.\n\n${String(e)}`, {
+    title: 'Frame Player: DE — Cleanup cancelled', kind: 'error',
+  }));
 }
 async function offer(s: CleanupSnapshot, quit: boolean): Promise<boolean> {
   cleanup.busy = true;
-  cancelAdvance();
   try {
     const plan = await planFor(s);
-    if (!plan) return true;
+    if (!plan) return quit ? await offerIdleCaches() : true;
     const sourceText = plan.local ? plan.row
       ? `Downloaded movie: ${plan.local}\nDelete files permanently removes this movie. Other episodes are kept.`
       : `Local movie: ${plan.local}\nDelete files moves this original movie to Trash.` : 'No local movie file.';
@@ -93,34 +122,45 @@ async function offer(s: CleanupSnapshot, quit: boolean): Promise<boolean> {
     if (answer === 'Retain files') { await retain(plan); return true; }
     return false;
   } catch (e) {
-    showOsd('Cleanup could not finish; the app remains open.', { sub: String(e) });
+    await reportCleanupFailure(e);
     return false;
   } finally { cleanup.busy = false; }
 }
 async function offerIdleCaches(): Promise<boolean> {
+  const generation = playbackGeneration();
   cleanup.busy = true;
   try {
     const rows = await invoke<Row[]>('torrent_list');
     const variants = await invoke<string[]>('de_cached_variants');
     if (!rows.length && !variants.length) return true;
-    const folders = rows.slice(0, 5).map(r => r.path.split(/[\\/]/).pop()).join('\n');
-    const answer = await withFileDialog(() => message(`Before quitting: retain your cached media?\n\n${rows.length} managed download folder(s):\n${folders}${rows.length > 5 ? '\n…and more' : ''}\n\n${variants.length} cached full-movie TV mix(es).\n\nRetain keeps these for future viewing. Delete cached files permanently removes ALL listed download folders, including unwatched episodes, and these TV mixes. Desktop originals, settings and your API key are kept.`, {
+    const folders = rows.map(r => r.path).join('\n');
+    const mixes = variants.join('\n');
+    const answer = await withFileDialog(() => message(`Before quitting: retain your cached media?\n\n${rows.length} managed download folder(s):\n${folders}\n\n${variants.length} cached full-movie TV mix(es):\n${mixes}\n\nRetain keeps these for future viewing. Delete cached files permanently removes ALL listed download folders, including unwatched episodes, and these TV mixes. Desktop originals, settings and your API key are kept.`, {
       title: 'Frame Player: DE — Cached media', kind: 'warning',
       buttons: { yes: 'Retain files', no: 'Delete cached files', cancel: 'Cancel quit' },
     }));
     if (answer === 'Retain files') {
       if (variants.length) await invoke('de_retain_variants', { paths: variants });
+      await assertIdle(generation);
       return true;
     }
     if (answer !== 'Delete cached files') return false;
-    if (snapshot() || cast.active) throw new Error('Playback started while deciding. Nothing was removed.');
-    for (const row of rows) await invoke('torrent_forget', { path: row.path });
-    const exists = await invoke<boolean[]>('paths_exist', { paths: variants });
-    const remaining = variants.filter((_, i) => exists[i]);
-    if (remaining.length) await invoke('de_delete_variants', { paths: remaining });
+    const release = beginMediaDeletion();
+    try {
+      await assertIdle(generation);
+      for (const row of rows) {
+        await assertIdle(generation);
+        await invoke('torrent_forget', { path: row.path });
+      }
+      await assertIdle(generation);
+      const exists = await invoke<boolean[]>('paths_exist', { paths: variants });
+      await assertIdle(generation);
+      const remaining = variants.filter((_, i) => exists[i]);
+      if (remaining.length) await invoke('de_delete_variants', { paths: remaining });
+    } finally { release(); }
     return true;
   } catch (e) {
-    showOsd('Cleanup could not finish; the app remains open.', { sub: String(e) });
+    await reportCleanupFailure(e);
     return false;
   } finally { cleanup.busy = false; }
 }
@@ -139,6 +179,7 @@ async function requestQuit() {
       active = offerIdleCaches();
       if (!await active) return;
     }
+    if (s && playbackGeneration() !== s.generation) return;
     flushPosition();
     await invoke('de_finish_quit');
   } finally { active = null; quitting = false; }

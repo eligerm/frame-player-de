@@ -1,3 +1,4 @@
+import { withMediaDeletion } from '../de/media-guard';
 import { invoke } from '@tauri-apps/api/core';
 
 import { displayName } from '../format';
@@ -193,7 +194,10 @@ export async function forgetTorrent(row: TorrentRow): Promise<number> {
   // directory the viewer chose, a bare name is ambiguous between roots — and
   // the Rust side validates the path against the roots it knows rather than
   // trusting that this row came from `list`.
-  const freed = await withDeadline(invoke<number>('torrent_forget', { path: row.path }));
+  const freed = await withDeadline(withMediaDeletion(() => {
+    if (torrentIsPlaying(row)) throw new Error('This download is playing; files kept.');
+    return invoke<number>('torrent_forget', { path: row.path });
+  }));
   if (row.info_hash) {
     forgetRememberedTorrent(row.info_hash);
     if (torrent.info?.info_hash === row.info_hash) {

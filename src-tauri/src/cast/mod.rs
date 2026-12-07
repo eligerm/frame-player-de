@@ -71,7 +71,7 @@ pub(crate) use server::{serve_dir, server_peers, server_remote_hits};
 
 use castv2::{run_session, Cmd, StatusInner};
 use discovery::Discovery;
-use prepare::{prepare_key, prune_cast_cache, run_prepare, tracks_command, tracks_key};
+use prepare::{prepare_key, run_prepare, tracks_command, tracks_key};
 use server::{cast_mime, ensure_server, stop_server, Registered, Server};
 
 // ---- The cast session ------------------------------------------------------
@@ -109,6 +109,23 @@ pub struct CastService {
     /// The running prepare (ffmpeg child), outside `inner` so canceling never
     /// contends with the session lock.
     prepare: Mutex<Option<std::process::Child>>,
+    /// Covers the entire job including output promotion/pruning, not just the child.
+    preparing: std::sync::atomic::AtomicBool,
+}
+
+/// Single flight across normal, track, dialogue and HLS preparations. A rejected
+/// job must never clean up the active job's partial output or replace its child.
+struct PreparationLease(Arc<CastService>);
+impl PreparationLease {
+    fn acquire(service: &Arc<CastService>) -> Result<Self, String> {
+        use std::sync::atomic::Ordering;
+        service.preparing.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| "Another TV preparation is running. Wait or cancel it before retrying.".to_string())?;
+        Ok(Self(service.clone()))
+    }
+}
+impl Drop for PreparationLease {
+    fn drop(&mut self) { self.0.preparing.store(false, std::sync::atomic::Ordering::Release); }
 }
 
 #[derive(Default)]
@@ -485,6 +502,7 @@ pub async fn cast_prepare(
     duration: f64,
     cap_bytes: u64,
 ) -> Result<String, String> {
+    let job = PreparationLease::acquire(service.inner())?;
     let src = PathBuf::from(&path);
     let meta = src.metadata().map_err(|e| format!("{e}"))?;
     let dir = crate::portable::cache_dir(&app)?.join("cast");
@@ -501,6 +519,7 @@ pub async fn cast_prepare(
     let service = service.inner().clone();
     let out_result = out.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        let _job = job;
         run_prepare(
             &app, &service, &ffmpeg, &src, &tmp, &out_result,
             audio_index, transcode_audio, channels, hevc_tag, duration, cap_bytes,
@@ -537,6 +556,7 @@ pub async fn cast_prepare_tracks(
     cap_bytes: u64,
     probe: bool,
 ) -> Result<Option<String>, String> {
+    let job = PreparationLease::acquire(service.inner())?;
     let src = PathBuf::from(&path);
     let meta = src.metadata().map_err(|e| format!("{e}"))?;
     let dir = crate::portable::cache_dir(&app)?.join("cast");
@@ -545,6 +565,13 @@ pub async fn cast_prepare_tracks(
     let key = tracks_key(&src, &meta, &audio, &subs, hevc_tag);
     let out = dir.join(format!("{key}.mp4"));
     if out.is_file() && out.metadata().map(|m| m.len() > 0).unwrap_or(false) {
+        return Ok(Some(out.to_string_lossy().into_owned()));
+    }
+    // Reuse an older opaque-name copy without reprocessing or renaming it.
+    // A same-directory hard link also supplies the source identity for cleanup.
+    let legacy = dir.join(format!("{}.mp4", key.rsplit('-').next().unwrap_or("")));
+    if de_cache::safe_file(&dir, &legacy) && legacy.metadata().map(|m| m.len() > 0).unwrap_or(false) {
+        std::fs::hard_link(&legacy, &out).map_err(|e| e.to_string())?;
         return Ok(Some(out.to_string_lossy().into_owned()));
     }
     if probe {
@@ -556,12 +583,13 @@ pub async fn cast_prepare_tracks(
     let service = service.inner().clone();
     let out_result = out.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        let _job = job;
         if let Err(e) = run_ffmpeg_job(&app, &service, cmd, duration) {
             let _ = std::fs::remove_file(&tmp);
             return Err(e);
         }
         std::fs::rename(&tmp, &out_result).map_err(|e| format!("{e}"))?;
-        prune_cast_cache(out_result.parent().unwrap_or(std::path::Path::new(".")), &out_result, cap_bytes);
+        prepare::prune_for_service(&service, out_result.parent().unwrap_or(std::path::Path::new(".")), &out_result, cap_bytes);
         Ok(())
     })
     .await
@@ -594,6 +622,7 @@ pub async fn cast_hls_prepare(
     fmp4: bool,
     duration: f64,
 ) -> Result<String, String> {
+    let job = PreparationLease::acquire(service.inner())?;
     let src = PathBuf::from(&path);
     if !src.is_file() {
         return Err("no such file".into());
@@ -627,6 +656,7 @@ pub async fn cast_hls_prepare(
     let service = service.inner().clone();
     let playlist_result = playlist.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        let _job = job;
         let mut cmd = std::process::Command::new(&ffmpeg);
         cmd.arg("-y")
             .args(["-hide_banner", "-loglevel", "error", "-nostats"])
@@ -726,7 +756,9 @@ pub fn cast_clear_cache(
     app: tauri::AppHandle,
     service: tauri::State<'_, Arc<CastService>>,
 ) -> Result<u64, String> {
+    let _job = PreparationLease::acquire(service.inner())?;
     let dir = crate::portable::cache_dir(&app)?.join("cast");
+    if dir.is_symlink() { return Err("cache directory is a symlink; files kept".into()); }
     let keep: Option<PathBuf> = {
         let inner = service.inner.lock().unwrap_or_else(|p| p.into_inner());
         inner.server.as_ref().and_then(|server| {
@@ -743,11 +775,13 @@ pub fn cast_clear_cache(
         if Some(&path) == keep.as_ref() {
             continue;
         }
+        if path.is_symlink() { continue; }
         if path.is_dir() {
             // The HLS dot-dir: clear its sessions, sparing the served one.
             if let Ok(sub) = std::fs::read_dir(&path) {
                 for session in sub.flatten() {
                     let session = session.path();
+                    if session.is_symlink() { continue; }
                     if Some(&session) == keep.as_ref() {
                         continue;
                     }
@@ -787,7 +821,7 @@ pub fn cast_prepare_cancel(service: tauri::State<'_, Arc<CastService>>) {
 pub fn cast_forget_prepared(app: tauri::AppHandle, path: String) -> Result<(), String> {
     let dir = crate::portable::cache_dir(&app)?.join("cast");
     let target = PathBuf::from(&path);
-    if !target.starts_with(&dir) {
+    if !de_cache::safe_file(&dir, &target) {
         return Err("not a prepared file".into());
     }
     if de_cache::retained(&dir, &target) { return Ok(()); }

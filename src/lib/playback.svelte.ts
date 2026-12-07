@@ -1,3 +1,4 @@
+import { beginPlaybackTransition, mediaDeletionActive } from './de/media-guard';
 /**
  * Playback as one thing, whichever machine is decoding it.
  *
@@ -261,6 +262,7 @@ function clampPosition(pos: number): number {
 }
 
 export function togglePause() {
+  if (mediaDeletionActive()) return;
   if (refusedByRoom()) return;
   const paused = !playback.paused;
   if (cast.remote) castTogglePause();
@@ -358,7 +360,9 @@ export function advance(dir: 1 | -1) {
     return;
   }
   // Dark first, then the command: see curtain.svelte.ts.
-  void raiseCurtain().then(() => command(dir === 1 ? 'playlist-next' : 'playlist-prev', []));
+  const release = beginPlaybackTransition();
+  if (!release) return;
+  void raiseCurtain().then(() => command(dir === 1 ? 'playlist-next' : 'playlist-prev', [])).finally(release);
 }
 
 /// Open a specific queue entry — the panel's rows, and Enter on the end screen.

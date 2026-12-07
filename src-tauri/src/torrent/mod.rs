@@ -199,6 +199,8 @@ struct Inner {
     port: u16,
     /// By info hash, lower-case hex.
     torrents: HashMap<String, Entry>,
+    /// Failed/in-flight removal cannot be retried as "absent" while an old task still owns files.
+    uncertain_release: HashSet<String>,
     /// What the **live session** was built with. Not the preferences — what is
     /// actually running, which is the only thing that can be trusted to answer
     /// "are we uploading right now".

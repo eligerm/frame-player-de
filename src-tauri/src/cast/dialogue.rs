@@ -15,8 +15,10 @@ pub async fn dialogue_inspect(path: String, audio_index: usize) -> Result<String
 pub async fn dialogue_prepare(app: tauri::AppHandle, service: tauri::State<'_, Arc<CastService>>,
     path: String, audio_index: usize, boost: f64, enhance_center: Option<bool>, night_mode: Option<bool>, hevc_tag: bool, duration: f64, cap_bytes: u64,
 ) -> Result<String, String> {
+    let job = super::PreparationLease::acquire(service.inner())?;
     let service = service.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
+        let _job = job;
         let center = enhance_center.unwrap_or(true);
         let night = night_mode.unwrap_or(false);
         let layout = audio_layout(&path, audio_index)?;
@@ -37,7 +39,7 @@ pub async fn dialogue_prepare(app: tauri::AppHandle, service: tauri::State<'_, A
             let _ = std::fs::remove_file(&tmp); return Err(e);
         }
         std::fs::rename(&tmp, &out).map_err(|e| e.to_string())?;
-        prepare::prune_cast_cache(&dir, &out, cap_bytes);
+        prepare::prune_for_service(&service, &dir, &out, cap_bytes);
         Ok(out.to_string_lossy().into_owned())
     }).await.map_err(|e| e.to_string())?
 }

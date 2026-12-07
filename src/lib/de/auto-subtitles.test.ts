@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
-  invoke: vi.fn(), command: vi.fn(), getProperty: vi.fn(), isPrivate: vi.fn(), remember: vi.fn(), osd: vi.fn(),
+  invoke: vi.fn(), command: vi.fn(), getProperty: vi.fn(), isPrivate: vi.fn(), remember: vi.fn(), osd: vi.fn(), torrent: { info: null as null | { info_hash: string; files: { index: number; path: string }[] } }, existingSubs: vi.fn(),
 }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
 vi.mock('@tauri-apps/api/path', () => ({ resourceDir: async () => '/resources', join: async (...s: string[]) => s.join('/') }));
 vi.mock('tauri-plugin-libmpv-api', () => ({ command: mocks.command, getProperty: mocks.getProperty }));
 vi.mock('../history.svelte', () => ({ isPrivatePath: mocks.isPrivate, rememberDownloadedSub: mocks.remember }));
 vi.mock('../osd.svelte', () => ({ showOsd: mocks.osd }));
+vi.mock('../torrent/state.svelte', () => ({ torrent: mocks.torrent }));
+vi.mock('../torrent/files', () => ({ torrentSubtitles: mocks.existingSubs }));
 vi.mock('../source', () => ({
   isLocalFile: (s: string) => s.startsWith('/'),
   parseTorrentUrl: (s: string) => s.startsWith('http://127.0.0.1:') ? { infoHash: 'a'.repeat(40), index: 1 } : null,
@@ -24,10 +26,12 @@ const start = async (path = movie) => {
 const calls = (name: string) => mocks.invoke.mock.calls.filter(([cmd]) => cmd === name);
 beforeEach(() => {
   vi.useFakeTimers(); vi.clearAllMocks(); localStorage.clear(); pending = '';
+  mocks.torrent.info = null; mocks.existingSubs.mockReturnValue([]);
   mocks.isPrivate.mockReturnValue(false);
   mocks.getProperty.mockImplementation(async (name: string) => name.endsWith('-ready') ? 'true' : name === 'slang' ? 'eng' : pending);
   mocks.command.mockResolvedValue(null);
   mocks.invoke.mockImplementation(async (name: string) => {
+    if (name === 'de_media_fingerprint') return 'inode:100:1';
     if (name === 'subs_search') return { items: [hit] };
     if (name === 'subs_download') return { path: '/cache/sub.srt' };
     if (name === 'paths_exist') return [true];
@@ -67,7 +71,8 @@ describe('DE automatic subtitle orchestration', () => {
   });
   it('never attaches a late download to another file', async () => {
     mocks.invoke.mockImplementation(async (name: string) => {
-      if (name === 'subs_search') return { items: [hit] };
+      if (name === 'de_media_fingerprint') return 'inode:100:1';
+    if (name === 'subs_search') return { items: [hit] };
       if (name === 'subs_download') { pending = JSON.stringify({ token: '2', path: '/other.mp4' }); return { path: '/cache/sub.srt' }; }
     });
     await start();
@@ -98,4 +103,37 @@ describe('DE automatic subtitle orchestration', () => {
     await vi.advanceTimersByTimeAsync(220);
     expect(calls('subs_download')).toHaveLength(1);
   });
+  it('re-matches a changed local file at the same path but reuses an unchanged file', async () => {
+    const base = mocks.invoke.getMockImplementation()!;
+    let fingerprint = 'inode:100:1';
+    mocks.invoke.mockImplementation(async (name: string, args: unknown) => name === 'de_media_fingerprint' ? fingerprint : base(name, args));
+    await start(); cleanup?.(); pending = '';
+    await start();
+    expect(calls('subs_search')).toHaveLength(1);
+    cleanup?.(); pending = ''; fingerprint = 'inode:200:2';
+    await start();
+    expect(calls('subs_search')).toHaveLength(2);
+    expect(calls('subs_download')).toHaveLength(2);
+  });
+
+  it('does not spend download quota once the playback deadline is too close', async () => {
+    const base = mocks.invoke.getMockImplementation()!;
+    mocks.invoke.mockImplementation(async (name: string, args: unknown) => {
+      if (name === 'subs_search') { vi.setSystemTime(Date.now() + 25000); return { items: [hit] }; }
+      return base(name, args);
+    });
+    await start();
+    expect(calls('subs_download')).toHaveLength(0);
+    expect(mocks.command).toHaveBeenCalledWith('script-message-to', ['de_autosubs', 'ready', '1', '']);
+  });
+
+  it("uses a torrent release's own sidecar subtitles before spending API quota", async () => {
+    mocks.torrent.info = { info_hash: 'a'.repeat(40), files: [{ index: 1, path: 'Begin.Again.2013.mp4' }] };
+    mocks.existingSubs.mockReturnValue([{ url: 'http://127.0.0.1:100/subtitle.srt' }]);
+    await start('http://127.0.0.1:100/t/hash/1/Begin.Again.2013.mp4');
+    expect(calls('subs_search')).toHaveLength(0);
+    expect(calls('subs_download')).toHaveLength(0);
+    expect(mocks.command).toHaveBeenCalledWith('script-message-to', ['de_autosubs', 'ready', '1', '']);
+  });
+
 });

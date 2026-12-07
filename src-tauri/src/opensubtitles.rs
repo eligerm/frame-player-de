@@ -159,6 +159,7 @@ pub async fn release_hash(path: String) -> Result<ReleaseId, String> {
 #[derive(serde::Serialize)]
 pub struct SubtitleHit {
     file_id: i64,
+    file_count: usize,
     file_name: String,
     language: String,
     release: String,
@@ -227,6 +228,7 @@ fn parse_hits(body: &serde_json::Value) -> Vec<SubtitleHit> {
             };
             Some(SubtitleHit {
                 file_id: file.get("file_id")?.as_i64()?,
+                file_count: a.get("files")?.as_array()?.len(),
                 file_name: name(Some(file), "file_name"),
                 language: name(Some(a), "language"),
                 release: name(Some(a), "release"),

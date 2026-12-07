@@ -39,4 +39,9 @@ describe('DE automatic subtitle matching', () => {
     expect(bestSubtitle([hit()], movie, ['en'], 24000 / 1001)).not.toBeNull();
     expect(bestSubtitle([hit({ fps: null })], movie, ['en'], 23.976)).not.toBeNull();
   });
+  it('rejects multipart results even when their hash matches', () => {
+    expect(bestSubtitle([hit({ hash_match: true, file_count: 2 })], movie, ['en'], 23.976)).toBeNull();
+    expect(bestSubtitle([hit({ file_count: 1 })], movie, ['en'], 23.976)).not.toBeNull();
+  });
+
 });

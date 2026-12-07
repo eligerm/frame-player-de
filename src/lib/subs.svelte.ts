@@ -29,6 +29,7 @@ import { rememberSecondTrack, setSubSpeedHere } from '$lib/tracks.svelte';
 
 export type SubHit = {
   file_id: number;
+  file_count?: number;
   file_name: string;
   language: string;
   release: string;

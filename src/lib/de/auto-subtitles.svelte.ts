@@ -7,6 +7,8 @@ import { openSubtitlesLanguages, parseLangList } from '../languages';
 import { isLocalFile, parseTorrentUrl } from '../source';
 import { showOsd } from '../osd.svelte';
 import type { SubHit } from '../subs.svelte';
+import { torrent as torrentState } from '../torrent/state.svelte';
+import { torrentSubtitles } from '../torrent/files';
 import { bestSubtitle, subtitleIdentity } from './subtitle-match';
 
 export const autoSubtitles = $state({ enabled: true, status: '' });
@@ -41,12 +43,18 @@ export async function initAutoSubtitles(): Promise<() => void> {
   };
   async function resolve(request: Request) {
     let subtitle = '';
+    // Leave margin before Lua's 40-second fail-open deadline. Do not start a
+    // 15-second provider download once too little time remains to use it.
+    const deadline = Date.now() + 38000;
     try {
       let local: string | null = isLocalFile(request.path) ? request.path : null;
       const torrent = parseTorrentUrl(request.path);
       if (!local && !torrent) return;
       if (isPrivatePath(local ?? request.path)) return;
       if (torrent) {
+        const info = torrentState.info;
+        const video = info?.info_hash === torrent.infoHash ? info.files.find(f => f.index === torrent.index) : null;
+        if (info && video && torrentSubtitles(info, video.path).length) return;
         const disk = await invoke<{ path: string; complete: boolean } | null>('torrent_local_path', torrent);
         if (disk && isPrivatePath(disk.path)) return;
         if (disk?.complete) local = disk.path;
@@ -54,7 +62,10 @@ export async function initAutoSubtitles(): Promise<() => void> {
       const source = subtitleIdentity(request.path);
       const prefs = parseLangList(String(await getProperty('slang', 'string') ?? ''));
       const languages = [...new Set((prefs.length ? prefs : [locale()]).map(openSubtitlesLanguages))];
-      const cacheKey = `${torrent ? torrent.infoHash + ':' + torrent.index : request.path}|${languages.join(',')}`;
+      // Torrent hashes are immutable content identities. Local paths are not.
+      const identity = torrent ? torrent.infoHash + ':' + torrent.index
+        : request.path + ':' + await invoke<string>('de_media_fingerprint', { path: local });
+      const cacheKey = `v2:${identity}|${languages.join(',')}`;
       let cache: Record<string, string> = {};
       try {
         const saved = JSON.parse(localStorage.getItem('de.autoSubtitles.cache') ?? '{}');
@@ -72,7 +83,7 @@ export async function initAutoSubtitles(): Promise<() => void> {
         season: source.season, episode: source.episode,
       });
       const hit = bestSubtitle(result.items, source, languages, request.fps || null);
-      if (!hit || !await current(request)) { autoSubtitles.status = 'No confident subtitle match.'; return; }
+      if (!hit || Date.now() + 16000 > deadline || !await current(request)) { autoSubtitles.status = 'No confident subtitle match.'; return; }
       autoSubtitles.status = 'Downloading subtitles…';
       const downloaded = await invoke<{ path: string }>('subs_download', {
         // Automatic downloads live in the central subtitle cache; manual Save keeps upstream behavior.

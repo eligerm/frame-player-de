@@ -8,10 +8,7 @@ use super::dirs::{
 };
 use super::{TorrentOnDisk, TorrentService};
 
-/// How long a torrent may take to leave the session before its files are
-/// touched anyway. See `drop_from_session` for why that is a deadline and not a
-/// wait: everything on the other side of it is a deletion the viewer asked for,
-/// and a step that only ever *helps* must not be able to cancel one.
+/// A stuck torrent session must fail cleanup closed, never permit unlinking live data.
 const SESSION_DROP_TIMEOUT: Duration = Duration::from_secs(10);
 
 impl TorrentService {
@@ -76,43 +73,21 @@ impl TorrentService {
         out
     }
 
-    /// Take a torrent out of the session — and never let that step decide
-    /// whether its files may be touched.
-    ///
-    /// Everything below this has to get librqbit's hands off the data first: on
-    /// Windows an open file cannot be removed at all, and on macOS it can, which
-    /// is worse, since it leaves pieces being written through a handle to a path
-    /// that no longer has a name. What none of those callers may do is make the
-    /// disk work *conditional* on this succeeding, and two properties of
-    /// `Session::delete` are why.
-    ///
-    /// It blocks on the torrent's own state lock, which a stream read holds for
-    /// the whole of its `pread`, so on a torrent something is still reading it
-    /// can sit there — and a bare `.await` sits with it, holding nothing but
-    /// costing the caller everything. And it carries an `expect` on metadata
-    /// that a magnet still resolving does not have; **a panic inside a Tauri
-    /// command never resolves the promise at all**, so the frontend waits for
-    /// ever, and the row it disabled while it waited stays disabled for the rest
-    /// of the run. Both failures look identical from outside, and identical to
-    /// each other: a delete button that does nothing, silently.
-    ///
-    /// Hence a spawned task with a deadline — spawning is what turns a panic
-    /// into an error and a blocking call into somebody else's stuck thread — and
-    /// a failure that is logged rather than returned. The directory is ours to
-    /// remove whatever librqbit thinks of it, and a torrent left in the session
-    /// store with no folder on disk is precisely what `prune_orphaned_store`
-    /// collects at the next launch.
-    pub(super) async fn drop_from_session(&self, hash: &str) {
+    /// Require confirmed session removal before any filesystem mutation.
+    /// A deadline or panic returns an error and leaves media untouched.
+    pub(super) async fn drop_from_session(&self, hash: &str) -> Result<(), String> {
         let session = {
             let mut inner = self.inner.lock().await;
-            inner.torrents.remove(hash);
-            inner.session.clone()
+            if inner.uncertain_release.contains(hash) {
+                return Err("Torrent release is uncertain; files kept. Restart before retrying cleanup.".into());
+            }
+            let session = inner.session.clone();
+            if session.is_some() { inner.uncertain_release.insert(hash.to_owned()); }
+            session
         };
         // Lazy session, and deleting from the start screen rarely follows
         // opening something — so this is the common path, and it is free.
-        let Some(session) = session else {
-            return;
-        };
+        let Some(session) = session else { return Ok(()); };
         // **By hash, never by the handle we happen to be holding.** `torrents`
         // is filled by `add` alone, so a handle covers a torrent opened in *this*
         // run and nothing else — a torrent the session restored at startup was
@@ -124,15 +99,24 @@ impl TorrentService {
         // `delete_files: false` — the files are the caller's to remove or to
         // keep, and doing it here would depend on librqbit agreeing with us
         // about which of them belong to this torrent.
-        let Ok(id) = librqbit::api::TorrentIdOrHash::parse(hash) else {
-            return;
-        };
+        let id = librqbit::api::TorrentIdOrHash::parse(hash).map_err(|e| e.to_string())?;
+        if session.get(id).is_none() {
+            let mut inner = self.inner.lock().await;
+            inner.torrents.remove(hash);
+            inner.uncertain_release.remove(hash);
+            return Ok(());
+        }
         let task = tauri::async_runtime::spawn(async move { session.delete(id, false).await });
         match tokio::time::timeout(SESSION_DROP_TIMEOUT, task).await {
-            Ok(Ok(Ok(()))) => {}
-            Ok(Ok(Err(e))) => eprintln!("[torrent] {hash} could not leave the session: {e:#}"),
-            Ok(Err(e)) => eprintln!("[torrent] {hash} panicked leaving the session: {e}"),
-            Err(_) => eprintln!("[torrent] {hash} did not leave the session in time"),
+            Ok(Ok(Ok(()))) => {
+                let mut inner = self.inner.lock().await;
+                inner.torrents.remove(hash);
+                inner.uncertain_release.remove(hash);
+                Ok(())
+            }
+            Ok(Ok(Err(e))) => Err(format!("Torrent could not leave the session; files kept: {e:#}")),
+            Ok(Err(e)) => Err(format!("Torrent session failed; files kept: {e}")),
+            Err(_) => Err("Torrent session removal timed out; files kept".into()),
         }
     }
 
@@ -196,7 +180,7 @@ impl TorrentService {
         }
 
         // The old torrent must not be holding the files open across the rename.
-        self.drop_from_session(&old_hash).await;
+        self.drop_from_session(&old_hash).await?;
 
         std::fs::rename(&from, &to).map_err(|e| format!("{e}"))?;
         // The cached metadata describes the torrent that no longer owns this
@@ -237,12 +221,8 @@ impl TorrentService {
         // readable hash at all is one from the older name-based layout, which
         // can be measured and deleted but was never in any session.
         if let Some(hash) = folder_hash(&folder) {
-            // Bounded, and its failure is only ever logged — see
-            // `drop_from_session`. What must not happen is that a torrent the
-            // session cannot let go of makes the data undeletable: the folder
-            // below is ours by every check above, and a store entry pointing at
-            // a folder that is gone is collected at the next launch.
-            self.drop_from_session(&hash).await;
+            // Never unlink data while session release is uncertain.
+            self.drop_from_session(&hash).await?;
             // The cached metadata describes a torrent that is being thrown away.
             // Left behind it is a couple of hundred kilobytes per deleted
             // torrent, in a directory whose whole point is that its size is
@@ -257,6 +237,7 @@ impl TorrentService {
             let _ = std::fs::remove_file(meta_path(&dirs.state, &hash));
         }
 
+        if !dirs.is_ours(&path) { return Err("torrent folder changed; files kept".into()); }
         let size = dir_size(&path);
         std::fs::remove_dir_all(&path).map_err(|e| format!("{e}"))?;
         Ok(size)
@@ -273,10 +254,14 @@ impl TorrentService {
             return Err("not an owned movie".into());
         }
         if let Some(hash) = root.file_name().and_then(|n| n.to_str()).and_then(folder_hash) {
-            self.drop_from_session(&hash).await;
+            self.drop_from_session(&hash).await?;
+        }
+        if !dirs.is_ours(&root) || root.canonicalize().ok().as_ref() != Some(&canonical_root)
+            || target.is_symlink() || target.canonicalize().ok().as_ref() != Some(&canonical_target) {
+            return Err("movie path changed; files kept".into());
         }
         let bytes = canonical_target.metadata().map_err(|e| e.to_string())?.len();
-        std::fs::remove_file(canonical_target).map_err(|e| e.to_string())?;
+        remove_exact_file(&canonical_root, &canonical_target)?;
         Ok(bytes)
     }
 
@@ -323,13 +308,40 @@ impl TorrentService {
         let wanted: std::collections::HashSet<&str> = names.iter().map(String::as_str).collect();
 
         if let Some(hash) = path.file_name().and_then(|n| n.to_str()).and_then(folder_hash) {
-            self.drop_from_session(&hash).await;
+            self.drop_from_session(&hash).await?;
         }
 
+        if !dirs.is_ours(&path) { return Err("torrent folder changed; files kept".into()); }
         let mut freed = 0u64;
         remove_named_files(&path, &wanted, &mut freed);
         Ok(freed)
     }
+}
+
+/// Walk relative parents through directory handles on macOS. A swapped intermediate
+/// link cannot redirect an exact-file deletion outside its validated managed root.
+#[cfg(target_os = "macos")]
+fn remove_exact_file(root: &std::path::Path, target: &std::path::Path) -> Result<(), String> {
+    use std::os::{fd::{AsRawFd, FromRawFd}, unix::{ffi::OsStrExt, fs::OpenOptionsExt}};
+    let relative = target.strip_prefix(root).map_err(|e| e.to_string())?;
+    let mut parts = relative.components().peekable();
+    let mut dir = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW).open(root).map_err(|e| e.to_string())?;
+    while let Some(part) = parts.next() {
+        let std::path::Component::Normal(name) = part else { return Err("invalid relative movie path".into()); };
+        let name = std::ffi::CString::new(name.as_bytes()).map_err(|e| e.to_string())?;
+        if parts.peek().is_none() {
+            let result = unsafe { libc::unlinkat(dir.as_raw_fd(), name.as_ptr(), 0) };
+            return if result == 0 { Ok(()) } else { Err(std::io::Error::last_os_error().to_string()) };
+        }
+        let fd = unsafe { libc::openat(dir.as_raw_fd(), name.as_ptr(), libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC) };
+        if fd < 0 { return Err(std::io::Error::last_os_error().to_string()); }
+        dir = unsafe { std::fs::File::from_raw_fd(fd) };
+    }
+    Err("empty relative movie path".into())
+}
+#[cfg(not(target_os = "macos"))]
+fn remove_exact_file(_: &std::path::Path, target: &std::path::Path) -> Result<(), String> {
+    std::fs::remove_file(target).map_err(|e| e.to_string())
 }
 
 /// Delete every file under `dir` whose name is wanted, and any directory left
@@ -454,6 +466,35 @@ pub(crate) fn dir_size(path: &std::path::Path) -> u64 {
 
 #[cfg(test)]
 mod tests {
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn exact_unlink_refuses_swapped_intermediate_symlinks() {
+        let root = std::env::temp_dir().join(format!("de-exact-nofollow-{}", std::process::id()));
+        let folder = root.join("cache"); let outside = root.join("outside");
+        std::fs::create_dir_all(&folder).unwrap(); std::fs::create_dir_all(&outside).unwrap();
+        let file = outside.join("metadata.bin"); std::fs::write(&file, b"metadata fixture").unwrap();
+        std::os::unix::fs::symlink(&outside, folder.join("nested")).unwrap();
+        assert!(remove_exact_file(&folder, &folder.join("nested/metadata.bin")).is_err());
+        assert!(file.exists()); std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn de_uncertain_session_release_cannot_be_retried_as_absent() {
+        const HASH: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let root = std::env::temp_dir().join(format!("de-release-uncertain-{}", std::process::id()));
+        let folder = root.join(format!("Movie [{HASH}]"));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("metadata.bin"); std::fs::write(&file, b"metadata fixture").unwrap();
+        let service = TorrentService::default(); let dirs = Dirs::single(root.clone());
+        tauri::async_runtime::block_on(async {
+            service.inner.lock().await.uncertain_release.insert(HASH.into());
+            assert!(service.forget(&dirs, &folder.to_string_lossy()).await.is_err());
+            assert!(service.forget_exact(&dirs, &folder.to_string_lossy(), &file.to_string_lossy()).await.is_err());
+        });
+        assert!(file.exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
     use super::*;
     use std::sync::Arc;
 
@@ -643,4 +684,19 @@ mod tests {
         std::fs::remove_dir_all(base).unwrap();
     }
 
+
+    #[test]
+    #[cfg(unix)]
+    fn de_regression_symlinked_torrent_root() {
+        let base=std::env::temp_dir().join(format!("de-audit-root-{}",std::process::id()));
+        let cache=base.join("cache");let outside=base.join("outside");
+        std::fs::create_dir_all(&cache).unwrap();std::fs::create_dir_all(&outside).unwrap();
+        let file=outside.join("original.bin");std::fs::write(&file,b"metadata fixture only").unwrap();
+        let alias=cache.join("Movie [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]");
+        std::os::unix::fs::symlink(&outside,&alias).unwrap();
+        let dirs=Dirs::single(cache);let service=TorrentService::default();
+        let result=tauri::async_runtime::block_on(service.forget_exact(&dirs,&alias.to_string_lossy(),&alias.join("original.bin").to_string_lossy()));
+        assert!(result.is_err() && file.exists(), "symlinked managed folders must leave outside files intact");
+        std::fs::remove_dir_all(base).unwrap();
+    }
 }

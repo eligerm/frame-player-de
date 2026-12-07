@@ -5,15 +5,19 @@ import plistlib
 import subprocess
 import tarfile
 import json
+import argparse
 root = Path(__file__).resolve().parent.parent
 de_build = json.loads((root/'src/lib/de/build.json').read_text())
-app = root/'src-tauri/target/release/bundle/macos/Frame Player DE.app'
+parser = argparse.ArgumentParser()
+parser.add_argument('--qa', action='store_true', help='Package only the separately identified QA bundle')
+args = parser.parse_args()
+app = root/'src-tauri/target/release/bundle/macos'/('Frame Player DE QA.app' if args.qa else 'Frame Player DE.app')
 assert app.is_dir(), 'Build the native app first'
 plistpath = app/'Contents/Info.plist'
 plist = plistlib.loads(plistpath.read_bytes())
-assert plist['CFBundleIdentifier'] == 'local.frameplayer.dialoguedemo'
-plist['CFBundleName'] = 'Frame Player: DE'
-plist['CFBundleDisplayName'] = 'Frame Player: DE'
+assert plist['CFBundleIdentifier'] == ('local.frameplayer.de.qa' if args.qa else 'local.frameplayer.dialoguedemo')
+plist['CFBundleName'] = 'Frame Player DE QA' if args.qa else 'Frame Player: DE'
+plist['CFBundleDisplayName'] = 'Frame Player DE QA' if args.qa else 'Frame Player: DE'
 plist.pop('CFBundleDocumentTypes', None) # Supported media types remain in media-types.json.
 plistpath.write_bytes(plistlib.dumps(plist))
 for file in app.rglob('*'):

@@ -6,11 +6,12 @@
   import { cast } from '$lib/cast/state.svelte';
   import { applyDialogueToTv } from '$lib/cast/dialogue';
   let { bitstream = false }: { bitstream?: boolean } = $props();
+  const processing = $derived(dialogue.busy || cast.state === 'preparing');
   const available = $derived(Boolean(dialogue.layout) && !bitstream);
 </script>
 <div class="dialogue-control">
   <div class="dialogue-heading">
-    <label><input type="checkbox" checked={dialogue.enabled} disabled={!available || dialogue.busy}
+    <label><input type="checkbox" checked={dialogue.enabled} disabled={!available || processing}
       onchange={(e) => void setDialogue(e.currentTarget.checked)} /> Dialogue enhancement</label>
     <span>Surround → stereo</span>
   </div>
@@ -25,19 +26,19 @@
           void setDialogue(true, e.key === 'Home' ? 0 : e.key === 'End' ? 12 : dialogue.gain + steps[e.key]);
         }
       }}
-      value={dialogue.gain} disabled={!available || !dialogue.enabled || dialogue.busy}
+      value={dialogue.gain} disabled={!available || !dialogue.enabled || processing}
       oninput={(e) => void setDialogue(true, Number(e.currentTarget.value))} />
   </label>
   <p>{bitstream ? 'Disable audio passthrough to preview this mix.' : dialogue.reason || `${dialogue.layout}: feather the center into both speakers. Local preview is immediate.`}</p>
   <p>{player.normalize ? 'Night mode adjusts the overall mix level. Center boost remains independent.' : 'Side-channel mix levels stay fixed below peak limiting. Center audio may include music and effects.'}</p>
   <div class="night-row">
-    <label><input type="checkbox" checked={player.normalize} disabled={!player.hasFile || bitstream || dialogue.busy}
+    <label><input type="checkbox" checked={player.normalize} disabled={!player.hasFile || bitstream || processing}
       onchange={(e) => applyNormalize(e.currentTarget.checked)} /> Night mode — even volume</label>
     <p>Lifts quiet passages and holds loud passages down, so you can leave the volume alone.</p>
   </div>
   {#if cast.remote}
-    <button disabled={dialogue.busy || cast.transport !== 'dlna' || !session.castSrcPath} onclick={() => void applyDialogueToTv()}>
-      {dialogue.busy ? 'Preparing audio mix…' : 'Apply mix to TV'}
+    <button disabled={processing || cast.transport !== 'dlna' || !session.castSrcPath} onclick={() => void applyDialogueToTv()}>
+      {processing ? 'Preparing audio mix…' : 'Apply mix to TV'}
     </button>
     <p>DLNA: prepares a separate copy, then resumes from the TV position. Off restores the original. Fully downloaded files only.</p>
   {/if}

@@ -30,6 +30,7 @@ export async function endCast(opts: {
   osd: string;
   resumeLocal: boolean;
   resumePaused?: boolean;
+  requireDisconnect?: boolean;
 }): Promise<void> {
   stopPoll();
   suspendThumbs(false);
@@ -43,7 +44,10 @@ export async function endCast(opts: {
   cast.kind = null;
   // A prepare still running dies with the session; harmless when none is.
   void invoke('cast_prepare_cancel').catch(() => {});
-  const lastTime = await invoke<number>(transportCommand('disconnect')).catch(() => 0);
+  const lastTime = await invoke<number>(transportCommand('disconnect')).catch(e => {
+    if (opts.requireDisconnect) { cast.active = wasActive; throw e; }
+    return 0;
+  });
   session.airplayLive = false;
   // The prepared copy of a private file must not outlive its session, and
   // with the cache set to "keep nothing" neither does anyone else's; a public

@@ -425,7 +425,11 @@ impl TorrentService {
             return;
         }
 
-        self.drop_from_session(&hash).await;
+        if let Err(e) = self.drop_from_session(&hash).await {
+            eprintln!("[torrent] legacy rename skipped: {e}");
+            return;
+        }
+        if !dirs.is_ours(&from) { return; }
         match std::fs::rename(&from, &to) {
             Ok(()) => eprintln!("[torrent] {hash} renamed to {:?}", to.file_name()),
             Err(e) => eprintln!("[torrent] could not rename {hash}: {e}"),

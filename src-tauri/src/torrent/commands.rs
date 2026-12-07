@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use super::dirs::{folder_for, is_info_hash, meta_path, Dirs};
 use super::session::{Encryption, SessionPrefs};
-use super::storage::{clear_all, file_disk_size};
+use super::storage::file_disk_size;
 use super::{LocalFile, TorrentInfo, TorrentOnDisk, TorrentService, TorrentStatus};
 
 #[tauri::command]
@@ -183,8 +183,12 @@ pub async fn torrent_forget(
 /// directory a stray file is our own leftover, and in a chosen root it is
 /// theirs.
 #[tauri::command]
-pub async fn torrent_clear_cache(app: tauri::AppHandle) -> Result<u64, String> {
-    Ok(clear_all(&TorrentService::download_dir(&app)?))
+pub async fn torrent_clear_cache(app: tauri::AppHandle, service: tauri::State<'_, Arc<TorrentService>>) -> Result<u64, String> {
+    let dirs = TorrentService::download_dir(&app)?;
+    let mut freed = 0;
+    // Use the same confirmed-session-release path as individual deletion.
+    for row in service.list(&dirs) { freed += service.forget(&dirs, &row.path).await?; }
+    Ok(freed)
 }
 
 /// Delete some episodes of a torrent and keep the rest.

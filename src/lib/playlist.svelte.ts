@@ -1,3 +1,4 @@
+import { beginPlaybackTransition } from './de/media-guard';
 /**
  * The play queue: mpv's playlist, the folder that fills it, and the posters the
  * end-of-file screen shows for the neighbouring entries.
@@ -15,6 +16,7 @@
  * case where the rest of the folder is wanted.
  */
 
+import { showOsd } from './osd.svelte';
 import { invoke } from '@tauri-apps/api/core';
 import { command, getProperty, setProperty } from 'tauri-plugin-libmpv-api';
 
@@ -223,6 +225,11 @@ export function neighbour(offset: number): PlaylistEntry | null {
 
 /** Switch to a queue entry and play it. */
 export async function playEntry(entry: PlaylistEntry) {
+  const release = beginPlaybackTransition();
+  if (!release) { showOsd('Media cleanup is finishing. Please try again.'); return undefined; }
+  try { return await playEntryUnlocked(entry); } finally { release(); }
+}
+async function playEntryUnlocked(entry: PlaylistEntry) {
   // The previous picture goes dark before mpv is told, not while it is
   // already opening the next one — see curtain.svelte.ts.
   // A queue built from one folder shares one answer, but a selection dropped

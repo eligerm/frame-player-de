@@ -21,6 +21,8 @@ const tokens = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter
 export function bestSubtitle(items: SubHit[], source: ReturnType<typeof subtitleIdentity>, languages: string[], fps: number | null): SubHit | null {
   const releaseTokens = tokens(source.release);
   const scored = items.flatMap(hit => {
+    // Automatic selection must not apply only the first half of a multi-CD release.
+    if (hit.file_count !== undefined && hit.file_count !== 1) return [];
     const lang = languages.indexOf(hit.language);
     if (lang < 0) return [];
     if (!hit.hash_match) {

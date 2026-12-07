@@ -33,3 +33,7 @@ Only local video files and the app's own torrent URLs qualify. Any subtitle trac
 The Lua `on_preloaded` hook holds playback while the existing API commands search/download. A 40-second safety deadline releases playback even if the frontend fails. Per-load tokens prevent late responses attaching to a different file. Successful downloads are reused across launches (including changing torrent server ports) and counted against the normal OpenSubtitles allowance. The UI switch applies to subsequent loads; the original manual subtitle workflow remains available.
 
 Keep new DE behavior in owned modules. Add a seam here whenever upstream files need a new integration. Review module tests alongside seam checks when porting; a clean patch application alone does not prove compatibility.
+
+## Build 6 safety seams
+
+Preserve `src/lib/de/media-guard.ts` leases around all playback entry points and manual destructive commands. A GUI timeout must wrap the guarded native promise, not release its lease. Keep cleanup generations and post-await checks, strict disconnect handling, native confirmed torrent-session release, managed-root checks, macOS no-follow relative operations, marker safety, single-flight preparation and active-server eviction protection. Source-prefixed track keys are a cache ownership contract. Subtitle source fingerprints, multipart rejection and provider deadlines must survive a port. Run the full gates and native tests, then separate QA; never use an active viewing session as the test fixture. See [build 6](../docs/BUILD-6-FIXES.md).

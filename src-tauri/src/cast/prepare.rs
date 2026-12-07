@@ -84,6 +84,13 @@ pub(super) fn prepare_key(path: &std::path::Path, meta: &std::fs::Metadata, audi
 /// therefore means "keep nothing but the current session's file", and the
 /// frontend deletes that one too when the session ends.
 pub(super) fn prune_cast_cache(dir: &std::path::Path, keep: &std::path::Path, cap: u64) {
+    prune_protected(dir, keep, cap, None);
+}
+pub(super) fn prune_for_service(service: &Arc<CastService>, dir: &std::path::Path, keep: &std::path::Path, cap: u64) {
+    let serving = super::served_path(service);
+    prune_protected(dir, keep, cap, serving.as_deref());
+}
+fn prune_protected(dir: &std::path::Path, keep: &std::path::Path, cap: u64, serving: Option<&std::path::Path>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
@@ -91,7 +98,7 @@ pub(super) fn prune_cast_cache(dir: &std::path::Path, keep: &std::path::Path, ca
         .flatten()
         .filter_map(|e| {
             let p = e.path();
-            if !p.is_file() || p == keep || super::de_cache::retained(dir, &p) {
+            if !super::de_cache::safe_file(dir, &p) || p == keep || Some(p.as_path()) == serving || super::de_cache::retained(dir, &p) {
                 return None;
             }
             let m = e.metadata().ok()?;
@@ -153,7 +160,7 @@ pub(super) fn tracks_key(
     }
     audio.len().hash(&mut h);
     hevc_tag.hash(&mut h);
-    format!("t{:015x}", h.finish() >> 4)
+    format!("tracks-v2-{}-t{:015x}", prepare_key(src, meta, -1, false), h.finish() >> 4)
 }
 
 /// Pure, so the argument list is pinned by a test: inputs deduplicated in
@@ -292,7 +299,8 @@ pub(super) fn run_prepare(
         return Err(e);
     }
     std::fs::rename(tmp, out).map_err(|e| format!("{e}"))?;
-    prune_cast_cache(
+    prune_for_service(
+        service,
         out.parent().unwrap_or(std::path::Path::new(".")),
         out,
         cap_bytes,
@@ -400,6 +408,17 @@ pub(crate) fn run_ffmpeg_job(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn de_eviction_preserves_the_file_currently_served_to_a_tv() {
+        let root = std::env::temp_dir().join(format!("de-eviction-protected-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let active = root.join("active.mkv"); let next = root.join("next.mkv"); let old = root.join("old.mkv");
+        for p in [&active, &next, &old] { std::fs::write(p, b"metadata fixture").unwrap(); }
+        super::prune_protected(&root, &next, 0, Some(&active));
+        assert!(active.exists()); assert!(next.exists()); assert!(!old.exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
     use super::*;
 
     #[test]

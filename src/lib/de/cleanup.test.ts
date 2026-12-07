@@ -15,6 +15,8 @@ vi.mock('../playback.svelte', () => ({ playback: m.playback }));
 vi.mock('../player.svelte', () => ({ player: m.player }));
 vi.mock('../source', () => ({ isLocalFile: (p: string) => p.startsWith('/'), parseTorrentUrl: () => null }));
 vi.mock('../osd.svelte', () => ({ showOsd: vi.fn() }));
+import { beginPlaybackTransition } from './media-guard';
+import { cancelAdvance } from '../endscreen.svelte';
 import { initCleanup } from './cleanup.svelte';
 import { shouldOfferCleanup, movieInFolder } from './cleanup-policy';
 let teardown: (() => void) | undefined;
@@ -22,7 +24,7 @@ let seq = 0;
 beforeEach(() => {
   vi.useFakeTimers(); vi.clearAllMocks(); localStorage.clear();
   m.player.filePath = `/movies/movie-${++seq}.mkv`; m.playback.position = 95; m.playback.duration = 100; m.playback.paused = true; m.cast.active = false; m.session.preparedPath = '/cache/cast/mix.mkv';
-  m.message.mockResolvedValue('Retain files'); m.property.mockResolvedValue(''); m.command.mockResolvedValue(null); m.end.mockResolvedValue(null);
+  m.message.mockResolvedValue('Retain files'); m.property.mockResolvedValue(true); m.command.mockResolvedValue(null); m.end.mockResolvedValue(null);
   m.invoke.mockImplementation(async (name: string, args?: { path: string }) => {
     if (name === 'de_canonical_media_path') return args?.path;
     if (name === 'torrent_list') return [];
@@ -94,4 +96,93 @@ it('quitting with no movie open still offers cached TV mixes and retains them', 
   expect(m.invoke).toHaveBeenCalledWith('de_retain_variants', { paths: ['/cache/cast/mix.mkv'] });
   expect(m.invoke.mock.calls.some(([name]) => name === 'de_finish_quit')).toBe(true);
   expect(m.command).not.toHaveBeenCalled();
+});
+
+it('revalidates after TV disconnect before issuing Stop', async () => {
+  m.message.mockResolvedValue('Delete files'); m.cast.active = true;
+  m.end.mockImplementation(async () => { m.player.filePath = '/movies/new.mkv'; });
+  teardown = await initCleanup(); await vi.advanceTimersByTimeAsync(1000);
+  expect(m.command).not.toHaveBeenCalled();
+  expect(m.invoke.mock.calls.some(([n]) => /delete|trash|forget/.test(n))).toBe(false);
+});
+it('fails closed when player release cannot be queried', async () => {
+  m.message.mockResolvedValue('Delete files'); m.property.mockRejectedValue(new Error('mpv unavailable'));
+  teardown = await initCleanup(); await vi.advanceTimersByTimeAsync(1000);
+  expect(m.invoke.mock.calls.some(([n]) => /delete|trash|forget/.test(n))).toBe(false);
+});
+it('rechecks playback between each idle bulk deletion', async () => {
+  m.player.filePath = ''; m.session.preparedPath = null as unknown as string;
+  m.message.mockResolvedValue('Delete cached files');
+  const base = m.invoke.getMockImplementation()!;
+  m.invoke.mockImplementation(async (n: string, args: unknown) => {
+    if (n === 'torrent_list') return [{ path: '/cache/A', info_hash: null }, { path: '/cache/B', info_hash: null }];
+    if (n === 'torrent_forget') { m.player.filePath = '/cache/B/new.mkv'; return 0; }
+    return base(n, args);
+  });
+  teardown = await initCleanup(); m.listener?.(); await vi.advanceTimersByTimeAsync(0);
+  expect(m.invoke.mock.calls.filter(([n]) => n === 'torrent_forget')).toHaveLength(1);
+  expect(m.invoke).not.toHaveBeenCalledWith('de_finish_quit');
+});
+it('blocks new playback transitions for the complete committed deletion', async () => {
+  m.message.mockResolvedValue('Delete files');
+  const base = m.invoke.getMockImplementation()!;
+  m.invoke.mockImplementation(async (n: string, args: unknown) => {
+    if (n === 'trash_file' || n === 'de_delete_variants') expect(beginPlaybackTransition()).toBeNull();
+    return base(n, args);
+  });
+  teardown = await initCleanup(); await vi.advanceTimersByTimeAsync(1000);
+  const next = beginPlaybackTransition(); expect(next).not.toBeNull(); next?.();
+});
+it('existing asynchronous opens prevent cleanup without stopping or deleting', async () => {
+  const release = beginPlaybackTransition()!;
+  try {
+    m.message.mockResolvedValue('Delete files'); teardown = await initCleanup(); await vi.advanceTimersByTimeAsync(1000);
+    expect(m.command).not.toHaveBeenCalled();
+    expect(m.invoke.mock.calls.some(([n]) => /delete|trash|forget/.test(n))).toBe(false);
+  } finally { release(); }
+});
+it('Retain and Cancel preserve automatic playlist advance', async () => {
+  teardown = await initCleanup(); await vi.advanceTimersByTimeAsync(1000);
+  expect(cancelAdvance).not.toHaveBeenCalled();
+  teardown(); m.message.mockResolvedValue('Cancel');
+  teardown = await initCleanup(); await vi.advanceTimersByTimeAsync(1000);
+  expect(cancelAdvance).not.toHaveBeenCalled();
+});
+it('falls back to the idle inventory when the previous source no longer exists', async () => {
+  teardown = await initCleanup(); await vi.advanceTimersByTimeAsync(1000);
+  m.player.filePath = '';
+  const base = m.invoke.getMockImplementation()!;
+  m.invoke.mockImplementation(async (n: string, args: unknown) => {
+    if (n === 'paths_exist') return [false];
+    if (n === 'de_media_variants') return [];
+    return base(n, args);
+  });
+  m.listener?.(); await vi.advanceTimersByTimeAsync(0);
+  expect(m.message.mock.calls.at(-1)?.[0]).toContain('retain your cached media');
+});
+
+it('invalidates a decision when the same path was reopened', async () => {
+  m.message.mockImplementation(async () => { beginPlaybackTransition()?.(); return 'Delete files'; });
+  teardown = await initCleanup(); await vi.advanceTimersByTimeAsync(1000);
+  expect(m.command).not.toHaveBeenCalled();
+  expect(m.invoke.mock.calls.some(([n]) => /delete|trash|forget/.test(n))).toBe(false);
+});
+it('a failed TV disconnect prevents Stop, deletion and quit', async () => {
+  m.cast.active = true; m.message.mockResolvedValue('Delete files'); m.end.mockRejectedValue(new Error('TV unavailable'));
+  teardown = await initCleanup(); m.listener?.(); await vi.advanceTimersByTimeAsync(0);
+  expect(m.command).not.toHaveBeenCalled();
+  expect(m.invoke.mock.calls.some(([n]) => /delete|trash|forget|finish_quit/.test(n))).toBe(false);
+});
+
+it('idle cleanup rejects a native opening even before its mirrored source arrives', async () => {
+  m.player.filePath = ''; m.session.preparedPath = null as unknown as string;
+  m.message.mockResolvedValue('Delete cached files'); m.property.mockResolvedValue(false);
+  teardown = await initCleanup(); m.listener?.(); await vi.advanceTimersByTimeAsync(0);
+  expect(m.invoke.mock.calls.some(([n]) => /delete|trash|forget|finish_quit/.test(n))).toBe(false);
+});
+it('idle cleanup invalidates an open attempt even if its source mirror remains empty', async () => {
+  m.player.filePath = ''; m.session.preparedPath = null as unknown as string;
+  m.message.mockImplementation(async () => { beginPlaybackTransition()?.(); return 'Delete cached files'; });
+  teardown = await initCleanup(); m.listener?.(); await vi.advanceTimersByTimeAsync(0);
+  expect(m.invoke.mock.calls.some(([n]) => /delete|trash|forget|finish_quit/.test(n))).toBe(false);
 });

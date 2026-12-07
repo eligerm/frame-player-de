@@ -1,3 +1,4 @@
+import { beginPlaybackTransition } from '../de/media-guard';
 import { invoke } from '@tauri-apps/api/core';
 import { getProperty } from 'tauri-plugin-libmpv-api';
 import { dialogue } from '../dialogue.svelte';
@@ -19,7 +20,9 @@ export async function prepareDialogue(path: string): Promise<string> {
 }
 export async function applyDialogueToTv() {
   const src = session.castSrcPath;
-  if (!src || cast.transport !== 'dlna' || dialogue.busy) return;
+  if (!src || cast.transport !== 'dlna' || dialogue.busy || cast.state === 'preparing') return;
+  const release = beginPlaybackTransition();
+  if (!release) return;
   dialogue.busy = true; dialogue.error = '';
   const device = session.currentDevice;
   try {
@@ -36,5 +39,5 @@ export async function applyDialogueToTv() {
     }
     showOsd(player.normalize ? 'Night mode applied to TV' : dialogue.enabled && dialogue.layout ? `Dialogue +${dialogue.gain.toFixed(1)} dB` : 'Original audio restored');
   } catch (e) { dialogue.error = String(e); showOsd('Dialogue mix could not be applied'); }
-  finally { session.advancing = false; dialogue.busy = false; }
+  finally { session.advancing = false; dialogue.busy = false; release(); }
 }

@@ -149,6 +149,11 @@ impl Dirs {
     /// else the name must parse back to an info hash, which is a folder this
     /// build wrote and nothing a person would have made.
     pub(super) fn is_ours(&self, path: &std::path::Path) -> bool {
+        // A managed folder itself must never be an alias to somebody else's data.
+        if path.components().any(|c| c == std::path::Component::ParentDir)
+            || path.symlink_metadata().map(|m| !m.is_dir() || m.is_symlink()).unwrap_or(true) {
+            return false;
+        }
         let Some(parent) = path.parent() else {
             return false;
         };
@@ -158,7 +163,10 @@ impl Dirs {
         if !self.roots.iter().any(|r| same_dir(r, parent)) {
             return false;
         }
-        same_dir(&self.state, parent) || folder_hash(name).is_some()
+        let Ok(canonical) = path.canonicalize() else { return false; };
+        let Ok(canonical_parent) = parent.canonicalize() else { return false; };
+        canonical.parent() == Some(canonical_parent.as_path())
+            && (same_dir(&self.state, parent) || folder_hash(name).is_some())
     }
 }
 

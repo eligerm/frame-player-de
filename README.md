@@ -1,5 +1,7 @@
 # Frame Player: DE
 
+English · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+
 An independent, community fork of [Frame Player](https://github.com/risenxxx/frame-player), based on stable **v1.52.0**. DE adds dialogue control, Night mode, automatic subtitles and media cleanup while retaining the upstream player interface and local/torrent/TV playback features. This fork is not an official upstream release.
 
 **[Download the macOS Apple Silicon build](https://github.com/eligerm/frame-player-de/releases)** · [Build from source](dialogue-lab/BUILDING.md) · [Subtitle API setup](docs/SUBTITLES.md) · [Upstream upgrade guide](dialogue-lab/UPSTREAM-PORTING.md)

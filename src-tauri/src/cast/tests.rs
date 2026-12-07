@@ -282,3 +282,15 @@ fn hidden_name_is_the_token() {
     assert!(name.ends_with(".mkv"));
     assert_eq!(name.len(), 32 + 4);
 }
+
+#[test]
+fn de_preparation_lease_blocks_overlaps_until_final_output_is_promoted() {
+    let service = std::sync::Arc::new(CastService::default());
+    let first = PreparationLease::acquire(&service).unwrap();
+    assert!(PreparationLease::acquire(&service).is_err());
+    // Cancellation can clear the child slot; that must not unlock the outer job.
+    service.prepare.lock().unwrap().take();
+    assert!(PreparationLease::acquire(&service).is_err());
+    drop(first);
+    assert!(PreparationLease::acquire(&service).is_ok());
+}

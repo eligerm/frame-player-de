@@ -1,4 +1,9 @@
-# Frame Player: DE — build 5 verification
+# Frame Player: DE — build 6 verification
+
+See [build 6 fixes and validation](../docs/BUILD-6-FIXES.md) for the current safety regression suite, isolated QA results, dependency status and test boundaries. The installed app was deliberately left on build 5 during this update.
+
+## Previous build 5 record
+
 
 ## Build 5 cleanup and storage
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   /// Settings → TV: the cache casting keeps for files a television cannot play
   /// as they are.
+  import { withMediaDeletion } from '$lib/de/media-guard';
   import { invoke } from '@tauri-apps/api/core';
 
   import { t } from '$lib/i18n.svelte';
@@ -36,8 +37,10 @@
   });
 
   async function clearCastCacheHere() {
-    const freed = await invoke<number>('cast_clear_cache').catch(() => 0);
-    showOsd(t('cast.cache_cleared', { size: fmtSize(freed) }));
+    try {
+      const freed = await withMediaDeletion(() => invoke<number>('cast_clear_cache'));
+      showOsd(t('cast.cache_cleared', { size: fmtSize(freed) }));
+    } catch (e) { showOsd('TV cache could not be cleared', { sub: String(e) }); }
     void refreshCastCacheSize();
   }
 </script>
