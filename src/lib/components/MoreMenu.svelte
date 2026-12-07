@@ -31,6 +31,7 @@
     showChapters: boolean;
     showAudio: boolean;
     showSubs: boolean;
+    showDialogue: boolean;
     showCast: boolean;
     /// The tags the track buttons carry, so a folded bar loses none of what
     /// they said.
@@ -45,6 +46,7 @@
     showChapters,
     showAudio,
     showSubs,
+    showDialogue,
     showCast,
     audioTag,
     subTag,
@@ -82,13 +84,14 @@
     <button class="menu-item" onclick={onCycleLoop}>
       {t(LOOP_LABEL[player.loopMode])} <span class="hint">{hint('loop')}</span>
     </button>
-    {#if showQueue || showChapters || showAudio || showSubs || showCast}
+    {#if showQueue || showChapters || showAudio || showSubs || showDialogue || showCast}
       <div class="menu-sep"></div>
     {/if}
     {#if showQueue}{@render tool('queue', t('osc.queue'))}{/if}
     {#if showChapters}{@render tool('chapter', t('osc.chapters'))}{/if}
     {#if showAudio}{@render tool('audio', t('osc.audio'), audioTag)}{/if}
     {#if showSubs}{@render tool('sub', t('osc.subs'), subTag)}{/if}
+    {#if showDialogue}{@render tool('dialogue', 'Audio enhancement')}{/if}
     {#if showCast}{@render tool('cast', t('cast.tip'))}{/if}
   </MenuBody>
 </div>

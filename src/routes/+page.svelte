@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DEStorage from '$lib/components/DEStorage.svelte';
   import { onDestroy, onMount } from 'svelte';
   import MediaInfoDialog from '$lib/components/MediaInfoDialog.svelte';
   import SubsDialog from '$lib/components/SubsDialog.svelte';
@@ -370,6 +371,8 @@
       shade
     />
   {/if}
+
+  <DEStorage />
 
   <!-- The casting screen: while the TV plays, this window is a remote, and
        what it shows must never be the stale paused frame pretending to be

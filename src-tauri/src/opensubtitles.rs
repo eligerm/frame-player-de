@@ -22,10 +22,10 @@
 //! * The `User-Agent` must name the application and version; the `Api-Key`
 //!   header goes on every request, search included.
 //!
-//! The API key identifies the *application*, never the user: OpenSubtitles bans
-//! apps that make their users register their own keys. It is therefore shipped
-//! with the binary, cannot be a secret, and is deliberately replaceable without
-//! a release — see `api_key`.
+//! DE uses an authorized application consumer key supplied locally for this
+//! personal/developer integration. Public builds contain no private key.
+//! Consumer keys and end-user login are distinct; provider terms govern public
+//! deployment. See docs/SUBTITLES.md and `api_key`.
 
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -39,7 +39,7 @@ const TIMEOUT: Duration = Duration::from_secs(15);
 const HASH_CHUNK: u64 = 64 * 1024;
 
 fn user_agent(app: &tauri::AppHandle) -> String {
-    format!("FramePlayer v{}", app.package_info().version)
+    format!("FramePlayerDE v{}", app.package_info().version)
 }
 
 /// The application's API key, looked up in the order that lets it be replaced
@@ -533,7 +533,7 @@ pub async fn subs_search(
 
 /// One service, two entries. Keyed by the bundle identifier so a future
 /// second account of some other kind cannot collide with this one.
-const KEYCHAIN_SERVICE: &str = "app.frameplayer.opensubtitles";
+const KEYCHAIN_SERVICE: &str = "local.frameplayer.dialoguedemo.opensubtitles";
 const KEYCHAIN_SESSION: &str = "session";
 const KEYCHAIN_PASSWORD: &str = "password";
 

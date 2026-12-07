@@ -262,6 +262,24 @@ impl TorrentService {
         Ok(size)
     }
 
+    /// DE: delete precisely one movie, including nested season layouts.
+    pub async fn forget_exact(&self, dirs: &Dirs, folder: &str, file: &str) -> Result<u64, String> {
+        let root = PathBuf::from(folder);
+        let target = PathBuf::from(file);
+        if !dirs.is_ours(&root) || target.is_symlink() { return Err("not an owned movie".into()); }
+        let canonical_root = root.canonicalize().map_err(|e| e.to_string())?;
+        let canonical_target = target.canonicalize().map_err(|e| e.to_string())?;
+        if !canonical_target.starts_with(&canonical_root) || !canonical_target.is_file() {
+            return Err("not an owned movie".into());
+        }
+        if let Some(hash) = root.file_name().and_then(|n| n.to_str()).and_then(folder_hash) {
+            self.drop_from_session(&hash).await;
+        }
+        let bytes = canonical_target.metadata().map_err(|e| e.to_string())?.len();
+        std::fs::remove_file(canonical_target).map_err(|e| e.to_string())?;
+        Ok(bytes)
+    }
+
     /// Delete some files of a torrent and keep the rest.
     ///
     /// **What makes this safe is `validate_fastresume`, not care on our part.**
@@ -605,4 +623,24 @@ mod tests {
         assert!(base.join("victim").is_dir());
         let _ = std::fs::remove_dir_all(&base);
     }
+    #[test]
+    fn de_exact_cleanup_keeps_siblings_and_refuses_escapes() {
+        let base = std::env::temp_dir().join(format!("de-exact-{}", std::process::id()));
+        let folder = base.join("download");
+        std::fs::create_dir_all(folder.join("one")).unwrap();
+        std::fs::create_dir_all(folder.join("two")).unwrap();
+        let a = folder.join("one/movie.bin"); let b = folder.join("two/movie.bin");
+        let outside = base.join("original.bin");
+        for f in [&a, &b, &outside] { std::fs::write(f, b"metadata fixture").unwrap(); }
+        let dirs = Dirs::single(base.clone()); let service = TorrentService::default();
+        let run = |p: &std::path::Path| tauri::async_runtime::block_on(service.forget_exact(&dirs, &folder.to_string_lossy(), &p.to_string_lossy()));
+        assert!(run(&outside).is_err()); assert!(outside.exists());
+        #[cfg(unix)] {
+            let link = folder.join("link.bin"); std::os::unix::fs::symlink(&outside, &link).unwrap();
+            assert!(run(&link).is_err()); assert!(outside.exists());
+        }
+        assert!(run(&a).is_ok()); assert!(!a.exists()); assert!(b.exists());
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
 }

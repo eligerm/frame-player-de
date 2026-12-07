@@ -1,5 +1,6 @@
 <script lang="ts">
   /// Settings → Audio: mpv's output rows and the player's own leveling.
+  import DialogueControl from '$lib/components/DialogueControl.svelte';
   import { t } from '$lib/i18n.svelte';
   import { VOLUME_MAX, applyAmplify, applyNormalize, player } from '$lib/player.svelte';
   import type { MpvSettings } from '$lib/settings/mpv-settings.svelte';
@@ -63,3 +64,5 @@
     </div>
   </div>
 </div>
+
+<div class="set-panel"><DialogueControl {bitstream} /></div>

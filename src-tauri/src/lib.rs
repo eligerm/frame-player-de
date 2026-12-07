@@ -4,6 +4,7 @@ use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 
 #[cfg(target_os = "macos")]
+pub mod dialogue_core;
 mod macos_chrome;
 #[cfg(target_os = "macos")]
 mod macos_menu;
@@ -27,6 +28,8 @@ mod logs;
 mod net_route;
 mod now_playing;
 mod opensubtitles;
+mod de_lifecycle;
+mod de_storage;
 mod portable;
 mod power;
 mod screenshot;
@@ -47,7 +50,7 @@ mod window_shape;
 /// deep-link plugin. Named here because a portable copy registers it itself —
 /// see shell_handler.rs — and two spellings of it would be a link that opens
 /// nothing.
-pub const DEEP_LINK_SCHEME: &str = "frameplayer";
+pub const DEEP_LINK_SCHEME: &str = "frameplayer-dialoguedemo";
 
 const OPEN_FILE_EVENT: &str = "frameplayer://open-file";
 
@@ -303,7 +306,7 @@ fn paths_exist(paths: Vec<String>) -> Vec<bool> {
 /// paths from it. Changed together with the config, and changing it moves the
 /// app data directory and the keychain entry: every stored setting, position
 /// and token is left behind under the old name.
-const APP_IDENTIFIER: &str = "app.frameplayer";
+const APP_IDENTIFIER: &str = "local.frameplayer.dialoguedemo";
 
 /// The app data directory, without an AppHandle. `ytdlp_path` is called from
 /// `initPlayer` before anything else and from `ytdlp_status`, and threading a
@@ -1422,9 +1425,9 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_libmpv::init())
+        .plugin(tauri_plugin_libmpv::init_with_close_handling(false))
+        .manage(de_lifecycle::QuitGate::default())
         .manage(step_engine::StepState::default())
         .manage(thumb_service::ThumbState::default())
         .manage(PendingOpen::from_args(&std::env::args().collect::<Vec<_>>()))
@@ -1540,6 +1543,7 @@ pub fn run() {
             torrent::torrent_relocate,
             torrent::torrent_clear_cache,
             torrent::torrent_forget_files,
+            torrent::torrent_forget_exact,
             torrent::torrent_set_dir,
             torrent::torrent_dir,
             dlna::cast_diagnose,
@@ -1560,6 +1564,8 @@ pub fn run() {
             cast::cast_connect,
             cast::cast_load,
             cast::cast_prepare,
+            cast::dialogue::dialogue_inspect,
+            cast::dialogue::dialogue_prepare,
             cast::cast_prepare_tracks,
             cast::cast_prepare_cached,
             cast::cast_prepare_cancel,
@@ -1598,6 +1604,13 @@ pub fn run() {
             macos_menu::sync_window_menu,
             #[cfg(target_os = "macos")]
             macos_menu::set_menu_locale,
+            de_lifecycle::de_cleanup_ready,
+            de_lifecycle::de_finish_quit,
+            de_storage::de_storage_summary,
+            de_storage::de_canonical_media_path,
+            cast::de_cache::de_media_variants,
+            cast::de_cache::de_retain_variants,
+            cast::de_cache::de_delete_variants,
         ])
         .on_window_event(|window, event| {
             // The hidden `veil` shutter window (Windows only — `create_veil`)
@@ -1607,7 +1620,13 @@ pub fn run() {
             // from Explorer into nowhere).
             if window.label() == "main" {
                 match event {
-                    tauri::WindowEvent::Destroyed => window.app_handle().exit(0),
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
+                        if de_lifecycle::negotiate(window.app_handle()) { api.prevent_close(); }
+                    }
+                    tauri::WindowEvent::Destroyed => {
+                        window.app_handle().state::<de_lifecycle::QuitGate>().allowed.store(true, Ordering::SeqCst);
+                        window.app_handle().exit(0);
+                    }
                     // Every resize (fullscreen enter/exit included) re-checks
                     // the drag-border visibility; the state self-heals.
                     #[cfg(windows)]
@@ -1617,6 +1636,8 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            de_lifecycle::install_termination_gate(app.handle());
             let _ = ffmpeg_the_third::init();
             // A link's frame left by a run that ended while mpv wrote it.
             thumb_service::sweep_poster_frames(app.handle());
@@ -1722,6 +1743,9 @@ pub fn run() {
     // associated file) does not pass the path in argv — it arrives here as an
     // Apple Event. Without this handler the player started on an empty screen.
     app.run(|_app, _event| {
+        if let tauri::RunEvent::ExitRequested { api, .. } = &_event {
+            if de_lifecycle::negotiate(_app) { api.prevent_exit(); }
+        }
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Opened { urls } = &_event {
             let paths: Vec<String> = urls

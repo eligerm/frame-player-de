@@ -10,6 +10,9 @@
  * modules' state but declares none of its own.
  */
 
+import { initCleanup } from './de/cleanup.svelte';
+import { initStorage } from './de/storage.svelte';
+import { initAutoSubtitles } from './de/auto-subtitles.svelte';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { join, resourceDir } from '@tauri-apps/api/path';
@@ -226,7 +229,14 @@ export async function boot() {
   } catch (e) {
     console.warn('sublines.lua not loaded, no second subtitle:', e);
   }
+  // DE extension: install before any initial/open-file media is dispatched.
+  try { unlisteners.push(await initAutoSubtitles()); }
+  catch (e) { console.warn('DE automatic subtitles unavailable:', e); }
   initUpscale(await join(await resourceDir(), 'shaders'));
+
+  try { unlisteners.push(await initCleanup()); }
+  catch (e) { console.warn('DE cleanup initialization failed:', e); }
+  unlisteners.push(initStorage());
 
   // Position bookkeeping rides the same timer as the resync: it needs fresh
   // mirrors, and one interval is easier to reason about than two.
@@ -298,22 +308,12 @@ export async function boot() {
   window.addEventListener('beforeunload', saveOnUnload);
   unlisteners.push(() => window.removeEventListener('beforeunload', saveOnUnload));
 
-  // Closing with a video open (Alt+F4, taskbar): the libmpv plugin
-  // intercepts CloseRequested and destroys mpv FIRST, with the window still
-  // on screen — the transparent window showed the desktop for the whole
-  // fade-out. This listener races it: the API wrapper calls destroy() as
-  // soon as the handler returns without preventDefault, and destroying the
-  // window is milliseconds while the mpv teardown is tens of them — the
-  // window gets cloaked while the last frame is still composed, so the
-  // close animation keeps the video frame. mpv itself is reclaimed by the
-  // process exit that follows Destroyed (lib.rs). The ✕ button does not
-  // even get here — closeWindow() destroys directly, no race at all.
-  unlisteners.push(
-    await getCurrentWindow().onCloseRequested(() => {
-      // destroy() skips beforeunload — flush the position by hand
-      flushPosition();
-    }),
-  );
+  // Native DE close/quit negotiation emits de://request-quit. Prevent the JS
+  // close wrapper from independently destroying the window during the prompt.
+  unlisteners.push(await getCurrentWindow().onCloseRequested((event) => {
+    event.preventDefault();
+    flushPosition();
+  }));
 
   pokeUi();
 

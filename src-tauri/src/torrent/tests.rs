@@ -794,3 +794,13 @@ fn forget_removes_a_restored_torrent_from_the_store() {
         let _ = std::fs::remove_dir_all(&base);
     });
 }
+
+#[test]
+fn dialogue_demo_cannot_enable_seeding_via_backend_api() {
+    tauri::async_runtime::block_on(async {
+        let service = TorrentService::default();
+        assert!(!service.set_seeding(true).await);
+        assert!(!service.inner.lock().await.prefs.seeding);
+        assert!(!service.set_seeding(false).await);
+    });
+}

@@ -284,36 +284,9 @@
 <div class="set-group">{t('sec.network')}</div>
 <div class="set-panel">
 
-  <!-- Seeding was under the privacy controls, on the argument that it is
-       the same kind of decision as an excluded folder — what leaves this
-       machine. That argument still holds and is not why it moved: a
-       viewer looking for anything about torrents had no section to look
-       in, and found the switch and the cache button by reading a tab
-       named "Основные" to the bottom. The two are here together because
-       they are the whole of what this player decides about a torrent —
-       what goes out, and what stays on the disk. A switch, because it is
-       on/off; the hint carries the legal weight. -->
   <div class="setting">
-    <div class="row-toggle">
-      <div class="row-text">
-        <div class="setting-label">{t('torrent.seed')}</div>
-        <div class="setting-hint">{t('torrent.seed_hint')}</div>
-      </div>
-      <button
-        class="switch"
-        class:on={torrentPrefs.seeding}
-        role="switch"
-        aria-checked={torrentPrefs.seeding}
-        aria-label={t('torrent.seed')}
-        onclick={onToggleSeeding}
-      >
-        <!-- `.switch-knob`, like every other switch in this dialog. A
-             bare `.knob` has no rule anywhere, so this one rendered as a
-             track with nothing in it — on/off told apart only by the
-             background. -->
-        <span class="switch-knob"></span>
-      </button>
-    </div>
+    <div class="setting-label">Download only — uploading permanently disabled</div>
+    <div class="setting-hint">This demo cannot seed torrent file pieces, during downloading or after completion. This policy cannot be enabled in settings.</div>
   </div>
 
   <!-- **A pill and not a switch, because the middle value is the answer.**

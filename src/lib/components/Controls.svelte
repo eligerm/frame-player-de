@@ -6,6 +6,7 @@
   /// down and the row becomes one column — written on this element rather than
   /// as `.player.mini .controls`, since the player root is the page's and a
   /// scoped selector cannot reach across that boundary.
+  import { dialogue } from '$lib/dialogue.svelte';
   import { cast } from '$lib/cast.svelte';
   import { t } from '$lib/i18n.svelte';
   import { hintPair, withKey } from '$lib/keys.svelte';
@@ -57,6 +58,7 @@
   const showChapters = $derived(player.hasChapters);
   const showAudio = $derived(player.audioTracks.length > 1);
   const showSubs = $derived(hasFile);
+  const showDialogue = $derived(hasFile);
   /// Local files and torrents (whose data may be a complete file on this disk),
   /// plus whatever is already casting.
   const showCast = $derived(
@@ -163,7 +165,7 @@
 
   /// The loop button and fullscreen are always there; the rest come and go.
   const toolCount = $derived(
-    2 + [showQueue, showChapters, showAudio, showSubs, showCast].filter(Boolean).length,
+    2 + [showQueue, showChapters, showAudio, showSubs, showDialogue, showCast].filter(Boolean).length,
   );
   const collapsed = $derived(
     !mini && avail > 0 && btnStep > 0 && avail - centerW < 2 * (toolCount * btnStep - gapW),
@@ -321,6 +323,7 @@
         {showChapters}
         {showAudio}
         {showSubs}
+        {showDialogue}
         {showCast}
         {audioTag}
         {subTag}
@@ -419,6 +422,22 @@
       <button class="menu-toggle tagged" data-tip={subTip} aria-label={subTip} class:active={openMenu === 'sub'} onclick={() => onToggleMenu('sub')}>
         {@render tagged('fp-cut-sub', subTag ? subTagWidth : 0, 'M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM6 10h2v2H6v-2zm8 6H6v-2h8v2zm4 0h-2v-2h2v2zm0-4H10v-2h8v2z')}
         {#if subTag}<TrackTag badge={subTag} corner bind:width={subTagWidth} />{/if}
+      </button>
+    {/if}
+    {#if showDialogue}
+      <button
+        class="menu-toggle"
+        data-tip="Audio enhancement — Dialogue & Night mode"
+        aria-label="Audio enhancement"
+        aria-expanded={openMenu === 'dialogue'}
+        aria-haspopup="dialog"
+        class:active={openMenu === 'dialogue' || ((dialogue.enabled && !!dialogue.layout) || player.normalize)}
+        onclick={() => onToggleMenu('dialogue')}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4v-4H3V5a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M8 9v3m4-5v7m4-5v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
       </button>
     {/if}
     {#if showCast}

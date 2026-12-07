@@ -7,7 +7,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { command } from 'tauri-plugin-libmpv-api';
 
-import tauriConf from '../../../src-tauri/tauri.conf.json';
+import mediaTypes from '../media-types.json';
 import { IS_MAC } from '../platform';
 
 /// **One list, the file associations'.** What the player registers itself for
@@ -18,7 +18,7 @@ import { IS_MAC } from '../platform';
 /// issue #76). The set is what FFmpeg actually demuxes, not every extension mpv
 /// will try.
 function associated(name: 'Video' | 'Audio'): string[] {
-  const assoc = tauriConf.bundle.fileAssociations.find((a) => a.name === name);
+  const assoc = mediaTypes.find((a) => a.name === name);
   if (!assoc) throw new Error(`tauri.conf.json has no "${name}" file association`);
   return assoc.ext;
 }

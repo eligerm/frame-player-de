@@ -91,7 +91,7 @@ pub(super) fn prune_cast_cache(dir: &std::path::Path, keep: &std::path::Path, ca
         .flatten()
         .filter_map(|e| {
             let p = e.path();
-            if !p.is_file() || p == keep {
+            if !p.is_file() || p == keep || super::de_cache::retained(dir, &p) {
                 return None;
             }
             let m = e.metadata().ok()?;

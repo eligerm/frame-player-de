@@ -49,3 +49,17 @@ services/relay/relay
 # Release staging: `scripts/pack-windows-update.ps1` and the release workflow
 # both write the Windows update zip and its staging tree here.
 /dist
+
+# Contained Dialogue Demo developer tools and generated verification logs.
+/.tooling/
+/dialogue-lab/*.log
+/dialogue-lab/original-app-checksum.json
+
+/dialogue-lab/headless-results/
+
+/dialogue-lab/headless-tools/
+
+# DE user credentials, portable profiles and obsolete generated test output.
+**/opensubtitles.key
+**/.data/**
+/dialogue-lab/test-results.txt

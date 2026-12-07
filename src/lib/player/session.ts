@@ -23,6 +23,7 @@ import { IS_MAC } from '../platform';
 import { loadChapters } from './chapters';
 import { applyLoopMode, loadAmplify, loadLoopMode, loopOptions, volumeCeiling } from './commands';
 import { AUDIO_EXTENSIONS, isAudioPath, PATH_LIST_SEP, SUB_DIRS, SUBTITLE_EXTENSIONS, VIDEO_EXTENSIONS } from './files';
+import { loadDialogue, clearDialogue }  from '../dialogue.svelte';
 import { applyNormalize, applySdrColor, loadNormalize, loadSdrColor, setUserConfKeys } from './filters';
 import { applyProperty, OBSERVED, resyncState, type ObservedName } from './mirrors';
 import { player } from './state.svelte';
@@ -292,6 +293,7 @@ export async function initPlayer(config: PlayerHooks): Promise<Array<() => void>
   // source of truth for the property behind it, so the mode is re-asserted here.
   applyLoopMode(player.loopMode);
   applyNormalize(loadNormalize());
+  loadDialogue();
   applySdrColor(loadSdrColor());
 
   unlisteners.push(
@@ -307,6 +309,7 @@ export async function initPlayer(config: PlayerHooks): Promise<Array<() => void>
 
   unlisteners.push(
     await listenEvents((event) => {
+      if (event.event === 'start-file') clearDialogue();
       if (event.event === 'file-loaded') {
         void loadTracks();
         void loadChapters();
@@ -420,6 +423,8 @@ export async function loadFiles(paths: string[]) {
     ...subs.map((path) => ({ kind: 'sub' as const, path })),
     ...audios.map((path) => ({ kind: 'audio' as const, path })),
   ];
+  // DE seam: a subtitle supplied in the same drop counts as already present.
+  await command('set', ['user-data/de-auto-subs-supplied', subs.length ? videos[0] : '']).catch(() => {});
   await command('loadfile', [videos[0]]);
   for (const p of videos.slice(1)) {
     await command('loadfile', [p, 'append']);

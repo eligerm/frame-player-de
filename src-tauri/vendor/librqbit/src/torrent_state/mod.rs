@@ -125,12 +125,12 @@ pub(crate) struct ManagedTorrentOptions {
 impl ManagedTorrentOptions {
     #[cfg(feature = "disable-upload")]
     pub fn disable_upload(&self) -> bool {
-        self._disable_upload
+        true // Dialogue Demo: immutable download-only policy, independent of session options.
     }
 
     #[cfg(not(feature = "disable-upload"))]
     pub const fn disable_upload(&self) -> bool {
-        false
+        true
     }
 }
 
@@ -733,4 +733,20 @@ fn spawn_peer_adder(live: &Arc<TorrentStateLive>, mut peer_rx: PeerStream) {
             }
         },
     );
+}
+
+#[cfg(test)]
+mod dialogue_download_only_tests {
+    use super::ManagedTorrentOptions;
+    #[test]
+    fn uploads_stay_disabled_even_when_options_request_them() {
+        let options = ManagedTorrentOptions::default();
+        assert!(options.disable_upload());
+        #[cfg(feature = "disable-upload")]
+        {
+            let mut options = options;
+            options._disable_upload = false;
+            assert!(options.disable_upload());
+        }
+    }
 }

@@ -4,6 +4,7 @@
  * attaching and removing.
  */
 
+import { refreshDialogue } from '../dialogue.svelte';
 import { open } from '@tauri-apps/plugin-dialog';
 import { command, getProperty } from 'tauri-plugin-libmpv-api';
 
@@ -146,6 +147,7 @@ export async function loadTracks() {
     }
     if (run.stale) return;
     player.audioTracks = audio;
+    void refreshDialogue();
     player.subTracks = subs;
     player.pictureTracks = pictures;
     player.tracksOf = of;

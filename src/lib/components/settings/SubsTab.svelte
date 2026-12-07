@@ -1,5 +1,6 @@
 <script lang="ts">
   /// Settings → Subtitles: which track mpv picks, and how it draws it.
+  import { autoSubtitles, setAutoSubtitles } from '$lib/de/auto-subtitles.svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { open } from '@tauri-apps/plugin-dialog';
   import { command } from 'tauri-plugin-libmpv-api';
@@ -146,6 +147,18 @@
   }
 </script>
 
+<div class="set-group">Automatic subtitles</div>
+<div class="set-panel">
+  <div class="setting"><div class="row-toggle">
+    <div class="row-text">
+      <div class="setting-label">Download missing subtitles before playback</div>
+      <div class="setting-hint">For files and torrents without subtitles. Uses your preferred subtitle languages, or the app language. Exact file matches first; uncertain matches are skipped. Searches OpenSubtitles and may use your download allowance. Private folders are excluded.</div>
+      {#if autoSubtitles.status}<div class="setting-hint" role="status">{autoSubtitles.status}</div>{/if}
+    </div>
+    <button class="switch" class:on={autoSubtitles.enabled} role="switch" aria-checked={autoSubtitles.enabled}
+      aria-label="Download missing subtitles before playback" onclick={() => setAutoSubtitles(!autoSubtitles.enabled)}><span class="switch-knob"></span></button>
+  </div></div>
+</div>
 <div class="set-group">{t('sec.sub_choice')}</div>
 <div class="set-panel">
   <MpvRows {mpv} group="choice" />

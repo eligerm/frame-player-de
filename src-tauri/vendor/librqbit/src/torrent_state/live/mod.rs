@@ -1994,6 +1994,7 @@ impl PeerHandler {
     }
 
     fn send_metadata_piece(&self, piece_id: u32) -> anyhow::Result<()> {
+        if self.state.shared.options.disable_upload() { return Ok(()); }
         let data = &self.state.metadata.info_bytes;
         let metadata_size = data.len();
         if metadata_size == 0 {

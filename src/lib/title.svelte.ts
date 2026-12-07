@@ -81,7 +81,7 @@ let titleTimer: ReturnType<typeof setTimeout> | undefined;
 /// initialization — see the `$effect` rule in docs/rules/frontend.md.
 export function initWindowTitle() {
   $effect(() => {
-    const next = player.hasFile ? `${title.displayTitle} — Frame Player` : 'Frame Player';
+    const next = player.hasFile ? `${title.displayTitle} — Frame Player: DE` : 'Frame Player: DE';
     clearTimeout(titleTimer);
     titleTimer = setTimeout(() => {
       void getCurrentWindow().setTitle(next).catch(() => {});

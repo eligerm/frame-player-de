@@ -27,7 +27,7 @@ import { answerVpnAsk, net } from './torrent.svelte';
 /// a peer of the others rather than a container for them — picking a row in it
 /// *replaces* it with the panel that row names, which is what keeps the rule
 /// below (at most one OSC menu) true of it as well.
-export type OscMenu = 'audio' | 'sub' | 'chapter' | 'queue' | 'cast' | 'more';
+export type OscMenu = 'audio' | 'sub' | 'chapter' | 'queue' | 'cast' | 'dialogue' | 'more';
 
 class Overlays {
   /// Which OSC menu is open, one at a time — they all hang off the same bar and

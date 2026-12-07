@@ -1,0 +1,158 @@
+{
+  "upstream_sdk_key": "macos-arm64-8a36147bed0c",
+  "native_sources": "de-native-sources.json",
+  "libraries": [
+    {
+      "file": "libMoltenVK.dylib",
+      "sha256": "0167c27c847ac050f383cf10226d0ba479f3491c7d896973f4fa061c061c8e97"
+    },
+    {
+      "file": "libX11.6.dylib",
+      "sha256": "835b6869a33a1697bc2aa1e46000bb206cb892561bb26e17c08c05aaad22f053"
+    },
+    {
+      "file": "libXau.6.dylib",
+      "sha256": "0477df85af37f80fb32d17b2bce7019abf0586447c3e7089156da81fe1aabaaf"
+    },
+    {
+      "file": "libXdmcp.6.dylib",
+      "sha256": "1cb8973d20085092929a902deb5aa19d835cbfe68b117a3b249b3a262ac2deb4"
+    },
+    {
+      "file": "libass.9.dylib",
+      "sha256": "5daac7b9ef97ea042adeb3df585da4c7425307580beb76847832bc9853fb1508"
+    },
+    {
+      "file": "libavcodec.62.dylib",
+      "sha256": "ffbc031370e726e45252e3dbe74e58c6e6d643dd632be4a5640e3e0cb672c559"
+    },
+    {
+      "file": "libavdevice.62.dylib",
+      "sha256": "0d70374cb1d732509c85bd6a2a818de0a86306f5ed151990294c33b73c7b7ec0"
+    },
+    {
+      "file": "libavfilter.11.dylib",
+      "sha256": "6b24ccb3b96e667fe500f7095aff0eaaf46b0cc38945a652e7033b433fb011df"
+    },
+    {
+      "file": "libavformat.62.dylib",
+      "sha256": "85b4b19ce0aa485d38b1791bd2c2a59a0174613063f37f14c64243cd4c0f1176"
+    },
+    {
+      "file": "libavutil.60.dylib",
+      "sha256": "7a58fcded9bade3d729f37d0b4f2792919ca6f0ff8552d309b3cbf57b33f67d7"
+    },
+    {
+      "file": "libbrotlicommon.1.dylib",
+      "sha256": "69c04928e84c3cec41b669f4999e256cdc6f487cd000384fc9f951a1364926dc"
+    },
+    {
+      "file": "libbrotlidec.1.dylib",
+      "sha256": "022953823d2d5053518a4adb48319536dacd512c36d57bafa37e7b1c91ccc25d"
+    },
+    {
+      "file": "libdav1d.7.dylib",
+      "sha256": "8a3c5c146ce65ae732b0232efe8e0a01503f2db49bb3297efbf5c3e45bb40a11"
+    },
+    {
+      "file": "libfreetype.6.dylib",
+      "sha256": "bedfbe90000a921c0c7489ebe9eb7dcd2dbc23381cceac61fb4b53fc200d91e8"
+    },
+    {
+      "file": "libfribidi.0.dylib",
+      "sha256": "acae7cdb474db802f3ba35df9a019da3c79198f6e076b5d4cf96766939a0bd22"
+    },
+    {
+      "file": "libglib-2.0.0.dylib",
+      "sha256": "403a01dee3da82d220f34c27a7a9f946ac3f5a62a0d7e429c1480b15c145db9f"
+    },
+    {
+      "file": "libgraphite2.3.dylib",
+      "sha256": "78dfd919ecfc295b192eb97ea63572a9f354710ef896f42980a3c2b8ebd0da76"
+    },
+    {
+      "file": "libharfbuzz.0.dylib",
+      "sha256": "80d7b9537c0bc59288f34195145baff6ef02b61e922db2ba2bc4f3d1eef42e83"
+    },
+    {
+      "file": "libintl.8.dylib",
+      "sha256": "492fdbb49649623eb0ba6946598032ab1f158e142eac241c8ca17936529288df"
+    },
+    {
+      "file": "libjpeg.8.dylib",
+      "sha256": "b8c380fbbe54d1224acb03d282881bbe0490eb58e572cb3123d7eaeba6a08b2a"
+    },
+    {
+      "file": "liblcms2.2.dylib",
+      "sha256": "1b55322694884dca7d93345f64e82d99e4491f79a2faa788f22a00667ccd25f6"
+    },
+    {
+      "file": "libluajit-5.1.2.dylib",
+      "sha256": "436659f83736fa9cab96691d04e7257847b8398e19d39488d730332d340fc242"
+    },
+    {
+      "file": "libmpv-wrapper.dylib",
+      "sha256": "039b2c890eb165a7a15ada81b1a0b3feb42faea197c3ecf80e2636f040f28afa"
+    },
+    {
+      "file": "libmpv.dylib",
+      "sha256": "8b6aaac71446e214ca25057fb3531d59b1e3b30929be228b6a4fc50087de3d06"
+    },
+    {
+      "file": "libpcre2-8.0.dylib",
+      "sha256": "affeeed6d8aa098100a9ea2cc61511e7381720000bc09eef729d1c5f147e2ce6"
+    },
+    {
+      "file": "libplacebo.387.dylib",
+      "sha256": "bc46475f27eeab454a1f42e7cf2759ae6d33023acc0402a30ffc4f7040a09474"
+    },
+    {
+      "file": "libpng16.16.dylib",
+      "sha256": "1f95b4a867b409daf799ba6cb851993eeb9852fad4e43fb22a39928915e8249b"
+    },
+    {
+      "file": "libshaderc_shared.1.dylib",
+      "sha256": "93fc0234685a4ed2433e278e6fb504d99eae45695cc4d6f7c0849c92efcda8ce"
+    },
+    {
+      "file": "libswresample.6.dylib",
+      "sha256": "404cf0e476da520c4951dfbaa783f653dedcfd66ca34a235610d87d6f6910081"
+    },
+    {
+      "file": "libswscale.9.dylib",
+      "sha256": "9d735a758ece6f920ac48840933c2235cb9ff8628f69b9aa9a82b24d9db35adc"
+    },
+    {
+      "file": "libuchardet.0.dylib",
+      "sha256": "c8c993ff3bd495461063316581a9099966a04feab8a8fbb95e7b9bd320b544a6"
+    },
+    {
+      "file": "libunibreak.8.dylib",
+      "sha256": "72f3013ceac9130c295bee0fb8b307d4d3c44b9032e82bd39f73ac8cc285368e"
+    },
+    {
+      "file": "libvulkan.1.dylib",
+      "sha256": "1f7044482ca84527e0affcffd3b373e07142428fa1ff4fe475004178c30b317c"
+    },
+    {
+      "file": "libxcb-shape.0.dylib",
+      "sha256": "2e8e7383f7136158dcf24e20df0b380bdc2991676692c46d06e267e94d7cf1bc"
+    },
+    {
+      "file": "libxcb-shm.0.dylib",
+      "sha256": "a4c90188dfe49264226fb7f4d99fcef1b0a7bb3a9e7e1a63c5f105221a86c809"
+    },
+    {
+      "file": "libxcb-xfixes.0.dylib",
+      "sha256": "a6fc85966a5f573f50d1397ec655fd946cfeee912d9c5730d6b6b932b459fb3c"
+    },
+    {
+      "file": "libxcb.1.dylib",
+      "sha256": "50a5ab8adb6a92f8ee9824ae8148c9ccb14a06c0a5b6474475c5049162b2e940"
+    },
+    {
+      "file": "ffmpeg",
+      "sha256": "deed15aee708c3d651a67797a6386ce2519e0e5b4ed2f212c8c317f006432bda"
+    }
+  ]
+}

@@ -58,6 +58,7 @@
       <span class="castscreen-note">{cast.notice}</span>
     {/if}
   </div>
+
 </div>
 
 <style>

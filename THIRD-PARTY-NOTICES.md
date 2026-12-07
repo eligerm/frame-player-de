@@ -38,8 +38,8 @@ GPL-only component appears.
 ## Contents
 
 - [Native libraries](#native-libraries) (47)
-- [Rust crates](#rust-crates) (442)
-- [JavaScript packages](#javascript-packages) (7)
+- [Rust crates](#rust-crates) (470)
+- [JavaScript packages](#javascript-packages) (8)
 - [Online services](#online-services)
 - [License texts](#license-texts)
 - [Frame Player's own license](#frame-players-own-license)
@@ -61,7 +61,7 @@ GPL-only component appears.
 | libplacebo | LGPL-2.1-or-later | [code.videolan.org/videolan/libplacebo](https://code.videolan.org/videolan/libplacebo) |
 | shaderc | Apache-2.0 | [github.com/google/shaderc](https://github.com/google/shaderc) |
 | Little CMS | MIT | [github.com/mm2/Little-CMS](https://github.com/mm2/Little-CMS) |
-| uchardet | MPL-1.1 | [gitlab.freedesktop.org/uchardet/uchardet](https://gitlab.freedesktop.org/uchardet/uchardet) |
+| uchardet | LGPL-2.1-or-later | [gitlab.freedesktop.org/uchardet/uchardet](https://gitlab.freedesktop.org/uchardet/uchardet) |
 | LuaJIT | MIT | [github.com/LuaJIT/LuaJIT](https://github.com/LuaJIT/LuaJIT) |
 | libpng | libpng-2.0 | [github.com/pnggroup/libpng](https://github.com/pnggroup/libpng) |
 | dav1d | BSD-2-Clause | [code.videolan.org/videolan/dav1d](https://code.videolan.org/videolan/dav1d) |
@@ -105,7 +105,7 @@ Notes on individual components:
 - **FreeType** — Dual-licensed FTL or GPL-2.0-or-later; the FreeType License is the option taken.
 - **Brotli** — Brought in by Homebrew's FreeType, which decodes WOFF2 fonts with it.
 - **GNU FriBidi** — The project is distributed as GPL-2.0-or-later AND LGPL-2.1-or-later; the GPL half covers the command-line tool, which is not shipped. The library is LGPL.
-- **uchardet** — Tri-licensed MPL-1.1 or GPL-2.0-or-later or LGPL-2.1-or-later; MPL-1.1 is the option taken.
+- **uchardet** — Tri-licensed under MPL-1.1, GPL-2.0-or-later or LGPL-2.1-or-later; DE distributes under the LGPL option. Matching source is included in the native source release archive.
 - **Vulkan-Loader** — On Windows, vulkan-1.dll is the loader from LunarG's Vulkan Runtime, unmodified, and is used only on a system that has no loader of its own.
 - **GLib** — GLib's own COPYING is a symlink to the unmodified FSF text, which is what is reproduced here.
 - **GNU gettext runtime (libintl)** — Only the runtime library is shipped. The GPL-3.0 text in the gettext distribution covers its command-line tools, which are not.
@@ -131,21 +131,24 @@ not listed: they do not reach a user's machine.
 | anyhow | 1.0.104 | MIT OR Apache-2.0 |
 | arboard | 3.6.1 | MIT OR Apache-2.0 |
 | arc-swap | 1.9.2 | MIT OR Apache-2.0 |
+| arrayvec | 0.7.8 | MIT OR Apache-2.0 |
 | assert_cfg | 0.1.0 | Zlib |
 | async-compression | 0.4.43 | MIT OR Apache-2.0 |
 | async-stream | 0.3.6 | MIT |
 | async-stream-impl | 0.3.6 | MIT |
 | async-trait | 0.1.91 | MIT OR Apache-2.0 |
+| atoi | 3.1.0 | MIT |
 | atomic-waker | 1.1.2 | Apache-2.0 OR MIT |
 | autocfg | 1.5.1 | Apache-2.0 OR MIT |
 | aws-lc-rs | 1.17.3 | ISC AND (Apache-2.0 OR ISC) |
 | aws-lc-sys | 0.43.0 | ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0) |
-| backoff | 0.4.0 | MIT/Apache-2.0 |
+| axum | 0.8.9 | MIT |
+| axum-core | 0.5.6 | MIT |
+| axum-extra | 0.12.6 | MIT |
+| backon | 1.6.0 | Apache-2.0 |
 | base64 | 0.21.7 | MIT OR Apache-2.0 |
 | base64 | 0.22.1 | MIT OR Apache-2.0 |
-| bincode | 1.3.3 | MIT |
-| bincode | 2.0.1 | MIT |
-| bincode_derive | 2.0.1 | MIT |
+| base64 | 0.23.1 | MIT OR Apache-2.0 |
 | bindgen | 0.72.1 | BSD-3-Clause |
 | bit-set | 0.8.0 | Apache-2.0 OR MIT |
 | bit-vec | 0.8.0 | Apache-2.0 OR MIT |
@@ -153,6 +156,7 @@ not listed: they do not reach a user's machine.
 | bitflags | 2.13.1 | MIT OR Apache-2.0 |
 | bitvec | 1.1.1 | MIT |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 |
+| block-buffer | 0.12.1 | MIT OR Apache-2.0 |
 | block2 | 0.6.2 | MIT |
 | brotli | 8.0.4 | BSD-3-Clause AND MIT |
 | brotli-decompressor | 5.0.3 | BSD-3-Clause/MIT |
@@ -172,10 +176,13 @@ not listed: they do not reach a user's machine.
 | cfg_aliases | 0.2.2 | MIT |
 | cfg-if | 1.0.4 | MIT OR Apache-2.0 |
 | chacha20 | 0.10.1 | MIT OR Apache-2.0 |
+| chardetng | 1.0.0 | Apache-2.0 OR MIT |
 | chrono | 0.4.45 | MIT OR Apache-2.0 |
+| cipher | 0.5.2 | MIT OR Apache-2.0 |
 | clang | 2.0.0 | Apache-2.0 |
 | clang-sys | 1.8.1 | Apache-2.0 |
 | cmake | 0.1.58 | MIT OR Apache-2.0 |
+| cmov | 0.5.4 | Apache-2.0 OR MIT |
 | compression-codecs | 0.4.38 | MIT OR Apache-2.0 |
 | compression-core | 0.4.32 | MIT OR Apache-2.0 |
 | const_panic | 0.2.15 | Zlib |
@@ -184,15 +191,19 @@ not listed: they do not reach a user's machine.
 | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 |
 | core-graphics | 0.25.0 | MIT OR Apache-2.0 |
 | core-graphics-types | 0.2.0 | MIT OR Apache-2.0 |
+| cpubits | 0.1.1 | MIT OR Apache-2.0 |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 |
 | crc32fast | 1.5.0 | MIT OR Apache-2.0 |
 | crossbeam-channel | 0.5.16 | MIT OR Apache-2.0 |
 | crossbeam-utils | 0.8.22 | MIT OR Apache-2.0 |
+| crypto-bigint | 0.7.5 | Apache-2.0 OR MIT |
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 |
+| crypto-common | 0.2.2 | MIT OR Apache-2.0 |
 | cssparser | 0.36.0 | MPL-2.0 |
 | cssparser-macros | 0.6.1 | MPL-2.0 |
 | ctor | 0.8.0 | Apache-2.0 OR MIT |
 | ctor-proc-macro | 0.0.7 | Apache-2.0 OR MIT |
+| ctutils | 0.4.2 | Apache-2.0 OR MIT |
 | darling | 0.23.0 | MIT |
 | darling_core | 0.23.0 | MIT |
 | darling_macro | 0.23.0 | MIT |
@@ -208,6 +219,7 @@ not listed: they do not reach a user's machine.
 | dispatch2 | 0.3.1 | Zlib OR Apache-2.0 OR MIT |
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 |
 | dom_query | 0.27.0 | MIT |
+| dontfrag | 1.0.1 | MIT OR Apache-2.0 |
 | dpi | 0.1.2 | Apache-2.0 AND MIT |
 | dtoa | 1.0.11 | MIT OR Apache-2.0 |
 | dtoa-short | 0.3.5 | MPL-2.0 |
@@ -269,6 +281,7 @@ not listed: they do not reach a user's machine.
 | http-body-util | 0.1.4 | MIT |
 | httparse | 1.10.1 | MIT OR Apache-2.0 |
 | httpdate | 1.0.3 | MIT OR Apache-2.0 |
+| hybrid-array | 0.4.14 | MIT OR Apache-2.0 |
 | hyper | 1.11.0 | MIT |
 | hyper-rustls | 0.27.9 | Apache-2.0 OR ISC OR MIT |
 | hyper-util | 0.1.20 | MIT |
@@ -290,38 +303,44 @@ not listed: they do not reach a user's machine.
 | indexmap | 1.9.3 | Apache-2.0 OR MIT |
 | indexmap | 2.14.0 | Apache-2.0 OR MIT |
 | infer | 0.19.0 | MIT |
-| instant | 0.1.13 | BSD-3-Clause |
+| inout | 0.2.2 | MIT OR Apache-2.0 |
 | intervaltree | 0.2.7 | MIT |
 | ipnet | 2.12.0 | MIT OR Apache-2.0 |
 | itertools | 0.13.0 | MIT OR Apache-2.0 |
-| itertools | 0.14.0 | MIT OR Apache-2.0 |
+| itertools | 0.15.0 | MIT OR Apache-2.0 |
 | itoa | 1.0.18 | MIT OR Apache-2.0 |
 | jobserver | 0.1.34 | MIT OR Apache-2.0 |
 | json-patch | 3.0.1 | MIT/Apache-2.0 |
 | jsonptr | 0.6.3 | MIT OR Apache-2.0 |
 | keyboard-types | 0.7.0 | MIT OR Apache-2.0 |
 | keyring | 3.6.3 | MIT OR Apache-2.0 |
+| lazy_static | 1.5.0 | MIT OR Apache-2.0 |
 | leaky-bucket | 1.1.2 | MIT OR Apache-2.0 |
 | libc | 0.2.189 | MIT OR Apache-2.0 |
 | libloading | 0.8.9 | ISC |
-| librqbit | 8.1.1 | Apache-2.0 |
-| librqbit-bencode | 3.1.0 | Apache-2.0 |
-| librqbit-buffers | 4.2.0 | Apache-2.0 |
-| librqbit-clone-to-owned | 3.0.1 | Apache-2.0 |
-| librqbit-core | 5.0.0 | Apache-2.0 |
-| librqbit-dht | 5.3.1 | Apache-2.0 |
-| librqbit-peer-protocol | 4.3.0 | Apache-2.0 |
-| librqbit-sha1-wrapper | 4.1.0 | Apache-2.0 |
-| librqbit-tracker-comms | 3.0.0 | Apache-2.0 |
-| librqbit-upnp | 1.0.0 | Apache-2.0 |
+| librqbit | 9.0.1 | Apache-2.0 |
+| librqbit-bencode | 9.0.1 | Apache-2.0 |
+| librqbit-buffers | 9.0.1 | Apache-2.0 |
+| librqbit-clone-to-owned | 9.0.1 | Apache-2.0 |
+| librqbit-core | 9.0.1 | Apache-2.0 |
+| librqbit-dht | 9.0.1 | Apache-2.0 |
+| librqbit-dualstack-sockets | 0.7.0 | Apache-2.0 |
+| librqbit-lsd | 9.0.1 | Apache-2.0 |
+| librqbit-peer-protocol | 9.0.1 | Apache-2.0 |
+| librqbit-sha1-wrapper | 9.0.1 | Apache-2.0 |
+| librqbit-tracker-comms | 9.0.1 | Apache-2.0 |
+| librqbit-upnp | 9.0.1 | Apache-2.0 |
+| librqbit-utp | 0.7.0 | Apache-2.0 |
 | litemap | 0.8.2 | Unicode-3.0 |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 |
 | log | 0.4.33 | MIT OR Apache-2.0 |
 | lru-slab | 0.1.2 | MIT OR Apache-2.0 OR Zlib |
 | markup5ever | 0.38.0 | MIT OR Apache-2.0 |
+| matchit | 0.8.4 | MIT AND BSD-3-Clause |
 | mdns-sd | 0.20.3 | Apache-2.0 OR MIT |
 | memchr | 2.8.3 | Unlicense OR MIT |
 | memmap2 | 0.9.11 | MIT OR Apache-2.0 |
+| metrics | 0.24.6 | MIT |
 | mime | 0.3.17 | MIT OR Apache-2.0 |
 | mime_guess | 2.0.5 | MIT |
 | minimal-lexical | 0.2.1 | MIT/Apache-2.0 |
@@ -332,6 +351,7 @@ not listed: they do not reach a user's machine.
 | muda | 0.19.3 | Apache-2.0 OR MIT |
 | network-interface | 2.0.5 | MIT OR Apache-2.0 |
 | new_debug_unreachable | 1.0.6 | MIT |
+| nix | 0.30.1 | MIT |
 | nom | 7.1.3 | MIT |
 | nonzero_ext | 0.3.0 | Apache-2.0 |
 | num | 0.2.1 | MIT/Apache-2.0 |
@@ -343,17 +363,25 @@ not listed: they do not reach a user's machine.
 | num-traits | 0.2.19 | MIT OR Apache-2.0 |
 | objc2 | 0.6.4 | MIT |
 | objc2-app-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| objc2-av-foundation | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| objc2-av-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| objc2-avf-audio | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-cloud-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| objc2-core-audio | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| objc2-core-audio-types | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-core-data | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-core-foundation | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-core-graphics | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-core-image | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| objc2-core-media | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-core-text | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-core-video | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-encode | 4.1.0 | MIT |
 | objc2-exception-helper | 0.1.1 | Zlib OR Apache-2.0 OR MIT |
 | objc2-foundation | 0.3.2 | MIT |
+| objc2-image-io | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-io-surface | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| objc2-media-toolbox | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-osa-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-quartz-core | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-web-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
@@ -375,6 +403,7 @@ not listed: they do not reach a user's machine.
 | png | 0.17.16 | MIT OR Apache-2.0 |
 | png | 0.18.1 | MIT OR Apache-2.0 |
 | portable-atomic | 1.14.0 | Apache-2.0 OR MIT |
+| portable-atomic-util | 0.2.8 | Apache-2.0 OR MIT |
 | potential_utf | 0.1.5 | Unicode-3.0 |
 | powerfmt | 0.2.0 | MIT OR Apache-2.0 |
 | ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 |
@@ -383,7 +412,6 @@ not listed: they do not reach a user's machine.
 | pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
 | quanta | 0.12.6 | MIT |
 | quick-error | 2.0.1 | MIT/Apache-2.0 |
-| quick-xml | 0.37.5 | MIT |
 | quick-xml | 0.41.0 | MIT |
 | quinn | 0.11.11 | MIT OR Apache-2.0 |
 | quinn-proto | 0.11.16 | MIT OR Apache-2.0 |
@@ -391,25 +419,24 @@ not listed: they do not reach a user's machine.
 | quote | 1.0.47 | MIT OR Apache-2.0 |
 | radium | 0.7.0 | MIT |
 | rand | 0.10.2 | MIT OR Apache-2.0 |
-| rand | 0.8.7 | MIT OR Apache-2.0 |
 | rand | 0.9.5 | MIT OR Apache-2.0 |
-| rand_chacha | 0.3.1 | MIT OR Apache-2.0 |
 | rand_chacha | 0.9.0 | MIT OR Apache-2.0 |
 | rand_core | 0.10.1 | MIT OR Apache-2.0 |
-| rand_core | 0.6.4 | MIT OR Apache-2.0 |
 | rand_core | 0.9.5 | MIT OR Apache-2.0 |
 | rand_pcg | 0.10.2 | MIT OR Apache-2.0 |
+| rapidhash | 4.5.1 | MIT OR Apache-2.0 |
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib |
+| rc4 | 0.2.0 | MIT OR Apache-2.0 |
 | ref-cast | 1.0.26 | MIT OR Apache-2.0 |
 | ref-cast-impl | 1.0.26 | MIT OR Apache-2.0 |
 | regex | 1.13.1 | MIT OR Apache-2.0 |
 | regex-automata | 0.4.16 | MIT OR Apache-2.0 |
 | regex-syntax | 0.8.11 | MIT OR Apache-2.0 |
-| reqwest | 0.12.28 | MIT OR Apache-2.0 |
 | reqwest | 0.13.4 | MIT OR Apache-2.0 |
 | rfd | 0.16.0 | MIT |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
-| rlimit | 0.10.2 | MIT |
+| ringbuf | 0.4.8 | MIT/Apache-2.0 |
+| rlimit | 0.11.0 | MIT |
 | rustc_version | 0.4.1 | MIT OR Apache-2.0 |
 | rustc-hash | 2.1.3 | Apache-2.0 OR MIT |
 | rustix | 1.1.4 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
@@ -433,7 +460,9 @@ not listed: they do not reach a user's machine.
 | serde_core | 1.0.229 | MIT OR Apache-2.0 |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 |
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 |
+| serde_html_form | 0.2.8 | MIT |
 | serde_json | 1.0.151 | MIT OR Apache-2.0 |
+| serde_path_to_error | 0.1.20 | MIT OR Apache-2.0 |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 |
 | serde_spanned | 1.1.1 | MIT OR Apache-2.0 |
 | serde_urlencoded | 0.7.1 | MIT/Apache-2.0 |
@@ -473,6 +502,7 @@ not listed: they do not reach a user's machine.
 | tauri-codegen | 2.6.3 | Apache-2.0 OR MIT |
 | tauri-macros | 2.6.3 | Apache-2.0 OR MIT |
 | tauri-plugin | 2.6.3 | Apache-2.0 OR MIT |
+| tauri-plugin-deep-link | 2.4.9 | Apache-2.0 OR MIT |
 | tauri-plugin-dialog | 2.7.2 | Apache-2.0 OR MIT |
 | tauri-plugin-fs | 2.5.1 | Apache-2.0 OR MIT |
 | tauri-plugin-libmpv | 0.3.2 | MPL-2.0 |
@@ -531,19 +561,16 @@ not listed: they do not reach a user's machine.
 | unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 |
 | untrusted | 0.7.1 | ISC |
 | untrusted | 0.9.0 | ISC |
-| unty | 0.0.4 | MIT OR Apache-2.0 |
 | url | 2.5.8 | MIT OR Apache-2.0 |
 | urlencoding | 2.1.3 | MIT |
 | urlpattern | 0.3.0 | MIT |
 | utf8_iter | 1.0.4 | Apache-2.0 OR MIT |
 | uuid | 1.24.0 | Apache-2.0 OR MIT |
 | version_check | 0.9.5 | MIT/Apache-2.0 |
-| virtue | 0.0.18 | MIT |
 | walkdir | 2.5.0 | Unlicense/MIT |
 | want | 0.3.1 | MIT |
 | web_atoms | 0.2.5 | MIT OR Apache-2.0 |
 | web-time | 1.1.0 | MIT OR Apache-2.0 |
-| webpki-roots | 1.0.9 | CDLA-Permissive-2.0 |
 | weezl | 0.1.12 | MIT OR Apache-2.0 |
 | window-vibrancy | 0.6.0 | Apache-2.0 OR MIT |
 | winnow | 0.7.15 | MIT |
@@ -562,6 +589,7 @@ not listed: they do not reach a user's machine.
 | zerotrie | 0.2.4 | Unicode-3.0 |
 | zerovec | 0.11.6 | Unicode-3.0 |
 | zerovec-derive | 0.11.3 | Unicode-3.0 |
+| zip | 4.6.1 | MIT |
 | zmij | 1.0.23 | MIT |
 | zune-core | 0.5.1 | MIT OR Apache-2.0 OR Zlib |
 | zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib |
@@ -573,6 +601,7 @@ not listed: they do not reach a user's machine.
 | Package | Version | License |
 |---|---|---|
 | @tauri-apps/api | 2.11.1 | Apache-2.0 OR MIT |
+| @tauri-apps/plugin-deep-link | 2.4.9 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-dialog | 2.7.2 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-opener | 2.5.4 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-process | 2.3.1 | MIT OR Apache-2.0 |
@@ -3617,7 +3646,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### uchardet
 
-MPL-1.1 — <https://www.freedesktop.org/wiki/Software/uchardet/>
+LGPL-2.1-or-later — <https://www.freedesktop.org/wiki/Software/uchardet/>
 
 ```
                           MOZILLA PUBLIC LICENSE
@@ -10787,46 +10816,6 @@ express Statement of Purpose.
  d. Affirmer understands and acknowledges that Creative Commons is not a
     party to this document and has no duty or obligation with respect to
     this CC0 or use of the Work.
-```
-
-#### CDLA-Permissive-2.0
-
-```
-Community Data License Agreement - Permissive - Version 2.0
-
-This is the Community Data License Agreement - Permissive, Version 2.0 (the "agreement"). Data Provider(s) and Data Recipient(s) agree as follows:
-
-1. Provision of the Data
-
-1.1. A Data Recipient may use, modify, and share the Data made available by Data Provider(s) under this agreement if that Data Recipient follows the terms of this agreement.
-
-1.2. This agreement does not impose any restriction on a Data Recipient's use, modification, or sharing of any portions of the Data that are in the public domain or that may be used, modified, or shared under any other legal exception or limitation.
-
-2. Conditions for Sharing Data
-
-2.1. A Data Recipient may share Data, with or without modifications, so long as the Data Recipient makes available the text of this agreement with the shared Data.
-
-3. No Restrictions on Results
-
-3.1. This agreement does not impose any restriction or obligations with respect to the use, modification, or sharing of Results.
-
-4. No Warranty; Limitation of Liability
-
-4.1. All Data Recipients receive the Data subject to the following terms:
-
-THE DATA IS PROVIDED ON AN "AS IS" BASIS, WITHOUT REPRESENTATIONS, WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF TITLE, NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
-
-NO DATA PROVIDER SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING WITHOUT LIMITATION LOST PROFITS), HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE DATA OR RESULTS, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
-
-5. Definitions
-
-5.1. "Data" means the material received by a Data Recipient under this agreement.
-
-5.2. "Data Provider" means any person who is the source of Data provided under this agreement and in reliance on a Data Recipient's agreement to its terms.
-
-5.3. "Data Recipient" means any person who receives Data directly or indirectly from a Data Provider and agrees to the terms of this agreement.
-
-5.4. "Results" means any outcome obtained by computational analysis of Data, including for example machine learning models and models' insights.
 ```
 
 #### ISC

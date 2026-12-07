@@ -39,6 +39,8 @@
 //! every new path by which something about a file leaves this machine is
 //! another privacy enforcement point.
 
+pub mod de_cache;
+
 use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -52,6 +54,7 @@ use tokio::sync::mpsc;
 // (`cast::cast_load`), which a plain `pub use` of the function does not carry.
 mod castv2;
 mod discovery;
+pub mod dialogue;
 mod prepare;
 mod server;
 
@@ -787,6 +790,7 @@ pub fn cast_forget_prepared(app: tauri::AppHandle, path: String) -> Result<(), S
     if !target.starts_with(&dir) {
         return Err("not a prepared file".into());
     }
+    if de_cache::retained(&dir, &target) { return Ok(()); }
     // Best-effort: the server may still hold the file open for a beat after
     // disconnect; a leftover is caught by the LRU pruning either way.
     let _ = std::fs::remove_file(&target);

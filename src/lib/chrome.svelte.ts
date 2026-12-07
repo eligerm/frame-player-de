@@ -17,6 +17,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { emitTo } from '@tauri-apps/api/event';
 import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window';
 import { PhysicalPosition, PhysicalSize } from '@tauri-apps/api/dpi';
+import { interceptQuit } from './de/quit-interceptor';
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { tick } from 'svelte';
 
@@ -622,6 +623,7 @@ export function minimizeWindow() {
 }
 
 export function closeWindow() {
+  if (interceptQuit()) return;
   // destroy(), not close(): close() raises CloseRequested, where the libmpv
   // plugin tears mpv down while the window is still on screen (see the
   // onCloseRequested note in onMount). Destroying directly keeps the last

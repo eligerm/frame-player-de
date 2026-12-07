@@ -373,6 +373,16 @@ impl<H: PeerConnectionHandler> PeerConnection<H> {
 
                 tokio::task::yield_now().await;
 
+                // Dialogue Demo final wire barrier: no torrent file chunks can be sent,
+                // even if a future caller bypasses the session/peer request guards.
+                if matches!(&req,
+                    WriterRequest::ReadChunkRequest(_)
+                    | WriterRequest::Message(Message::Piece(_))
+                    | WriterRequest::UtMetadata(UtMetadata::Data(_))
+                    | WriterRequest::Message(Message::Extended(ExtendedMessage::UtMetadata(UtMetadata::Data(_))))
+                ) {
+                    return Err(Error::DisconnectWithSource(anyhow::anyhow!("Dialogue Demo is download-only")));
+                }
                 let mut uploaded_add = None;
 
                 trace!("about to send: {:?}", &req);

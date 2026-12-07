@@ -29,6 +29,8 @@ import { transportCommand } from './controls';
 import { deviceKind, dlnaRefused, extensionOf, mimeAdvertised, refusedKey, transportFor } from './devices';
 import { endCast, stopPoll } from './handback';
 import { airplayVerdict, castVerdict, resolveCastSource } from './ladder';
+import { dialogue } from '../dialogue.svelte';
+import { prepareDialogue } from './dialogue';
 import { castMode } from './prefs';
 import { dlnaSubtitle, hlsVariant, prepareForCast, prepareHls, selectedAudioParams } from './prepare';
 import { noteSession } from './record';
@@ -347,13 +349,27 @@ async function castOverDlna(device: TvDevice, src: string, keep = false): Promis
   session.castSrcPath = src;
   session.sessionHls = null;
 
+  let dlnaPath = src;
+  if ((dialogue.enabled && dialogue.layout) || player.normalize) {
+    cast.state = 'preparing';
+    try {
+      dlnaPath = await prepareDialogue(src);
+      if (!cast.active) return false;
+      session.preparedPath = dlnaPath;
+      session.preparedHidden = isPrivatePath(src);
+    } catch (e) {
+      dialogue.error = String(e);
+      await endCast({ osd: 'Dialogue preparation failed', resumeLocal: false });
+      return false;
+    }
+  }
   await setProperty('pause', true).catch(() => {});
   session.loadStartedAt = Date.now();
   const hidden = isPrivatePath(src);
   session.dlnaSubPath = dlnaSubtitle();
   try {
     await invoke('dlna_load', {
-      path: src,
+      path: dlnaPath,
       position: player.timePos,
       title: hidden ? null : player.displayTitle,
       hidden,

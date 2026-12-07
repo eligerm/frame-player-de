@@ -1,5 +1,6 @@
 [package]
 name = "frameplayer"
+default-run = "frameplayer"
 version = "1.52.0"
 description = "Video player for Windows and macOS built on libmpv: frame-accurate seeking, seekbar previews and live torrent streaming"
 authors = ["Evgenii Zakharov"]
@@ -243,7 +244,16 @@ unsafe_op_in_unsafe_fn = "deny"
 # errors, librqbit carries MSE and two accessors, and dualstack-sockets can bind
 # a socket to an interface on Windows (the "past the VPN" route setting).
 [patch.crates-io]
+tauri-plugin-libmpv = { path = "vendor/tauri-plugin-libmpv" }
 librqbit = { path = "vendor/librqbit" }
 librqbit-dht = { path = "vendor/librqbit-dht" }
 librqbit-dualstack-sockets = { path = "vendor/librqbit-dualstack-sockets" }
 
+
+[features]
+dialogue-headless-test = []
+
+[[bin]]
+name = "dialogue-headless"
+path = "src/bin/dialogue-headless.rs"
+required-features = ["dialogue-headless-test"]

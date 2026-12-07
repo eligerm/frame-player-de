@@ -112,7 +112,7 @@ async function dlnaSwitchSub(track: Track | null): Promise<void> {
   session.advancing = true;
   try {
     await invoke('dlna_load', {
-      path: src,
+      path: session.preparedPath ?? src,
       position: cast.time,
       title: hidden ? null : player.displayTitle,
       hidden,

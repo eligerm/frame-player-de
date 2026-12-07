@@ -511,7 +511,7 @@ impl Default for SessionOptions {
             trackers: HashSet::new(),
             peer_limit: None,
             #[cfg(feature = "disable-upload")]
-            disable_upload: false,
+            disable_upload: true,
             disable_local_service_discovery: false,
             ipv4_only: false,
             client_name_and_version: None,
@@ -579,6 +579,8 @@ impl Session {
         mut opts: SessionOptions,
     ) -> BoxFuture<'static, anyhow::Result<Arc<Self>>> {
         async move {
+            #[cfg(feature = "disable-upload")]
+            { opts.disable_upload = true; }
             let peer_id = opts
                 .peer_id
                 .unwrap_or_else(|| generate_azereus_style(*b"rQ", crate_version!()));

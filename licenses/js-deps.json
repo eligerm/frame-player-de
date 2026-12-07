@@ -5,6 +5,11 @@
     "license": "Apache-2.0 OR MIT"
   },
   {
+    "name": "@tauri-apps/plugin-deep-link",
+    "version": "2.4.9",
+    "license": "MIT OR Apache-2.0"
+  },
+  {
     "name": "@tauri-apps/plugin-dialog",
     "version": "2.7.2",
     "license": "MIT OR Apache-2.0"

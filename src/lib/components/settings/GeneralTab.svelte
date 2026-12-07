@@ -2,6 +2,7 @@
   /// Settings → General: language, the controls and the pointer, the window,
   /// watching together, the watch history, a portable copy's handler,
   /// reporting a problem, and About.
+  import { cleanup, setCleanupEnabled } from '$lib/de/cleanup.svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { openUrl } from '@tauri-apps/plugin-opener';
   import { portable, setHandler } from '$lib/portable.svelte';
@@ -114,6 +115,12 @@
   </div>
 {/snippet}
 
+<div class="set-group">Media cleanup</div>
+<div class="set-panel"><div class="setting"><div class="row-toggle">
+  <div class="row-text"><div class="setting-label">Offer cleanup after watching</div>
+  <div class="setting-hint">Ask once when paused past 90%, or before quitting. Retain keeps the movie and prepared TV mixes for future viewing. Nothing is removed without choosing Delete.</div></div>
+  <button class="switch" class:on={cleanup.enabled} role="switch" aria-checked={cleanup.enabled} aria-label="Offer media cleanup" onclick={() => setCleanupEnabled(!cleanup.enabled)}><span class="switch-knob"></span></button>
+</div></div></div>
 <div class="set-group">{t('sec.interface')}</div>
 <div class="set-panel">
   <div class="setting">
@@ -509,12 +516,13 @@
   <div class="about-head">
     <svg class="about-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M3.2 7.6V5.9c0-1.5 1.2-2.7 2.7-2.7h1.7M16.4 3.2h1.7c1.5 0 2.7 1.2 2.7 2.7v1.7M20.8 16.4v1.7c0 1.5-1.2 2.7-2.7 2.7h-1.7M7.6 20.8H5.9c-1.5 0-2.7-1.2-2.7-2.7v-1.7"/><path fill="#e8e8ec" stroke="#e8e8ec" stroke-width="1.6" stroke-linejoin="round" d="M10 9v6l5.4-3z"/></svg>
     <div>
-      <div class="about-name">Frame Player</div>
+      <div class="about-name">Frame Player: DE</div>
       {#if appVersion}
         <div class="about-version">{t('set.about_version', { version: appVersion })}</div>
       {/if}
     </div>
   </div>
+  <p class="about-note">Independent demo build 3 · Based on stable 1.52.0. Torrent uploads are permanently disabled. Updates replace only this demo application; the official update channel is disconnected.</p>
   <div class="about-links">
     <a
       class="about-link"

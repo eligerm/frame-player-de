@@ -234,7 +234,7 @@ impl TorrentService {
                 // What the flag does is thorough — librqbit stops advertising
                 // which pieces it has (no bitfield, no `have`), refuses piece
                 // requests outright, and drops peers once the file is complete.
-                disable_upload: !prefs.seeding,
+                disable_upload: true, // Dialogue Demo: unconditional download-only policy.
                 // Without a listener the session announces `port=0`, and
                 // trackers refuse that outright (opentrackr answers "Port
                 // can't be 0", the tracker 403s) — so every tracker announce was
@@ -366,8 +366,8 @@ impl TorrentService {
     ///
     /// Turning it **on** needs no such urgency, but goes down the same path so
     /// there is only one rule to reason about.
-    pub async fn set_seeding(&self, seeding: bool) -> bool {
-        self.rebuild_if(|inner| inner.prefs.seeding != seeding).await
+    pub async fn set_seeding(&self, _seeding: bool) -> bool {
+        false // There is no API that can enable uploads in this build.
     }
 
     /// Apply the port-mapping preference, on the same terms as seeding.

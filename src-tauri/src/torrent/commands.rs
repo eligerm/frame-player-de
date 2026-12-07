@@ -301,3 +301,18 @@ pub fn torrent_offline_file(
         complete,
     })
 }
+
+/// DE storage accounting sees only folders the torrent service identifies as its own.
+pub(crate) fn de_storage_folders(app: &tauri::AppHandle, service: &TorrentService) -> Result<Vec<std::path::PathBuf>, String> {
+    let dirs = TorrentService::download_dir(app)?;
+    Ok(service.list(&dirs).into_iter().map(|r| std::path::PathBuf::from(r.path)).collect())
+}
+#[tauri::command]
+pub async fn torrent_forget_exact(
+    app: tauri::AppHandle, service: tauri::State<'_, Arc<TorrentService>>,
+    thumbs: tauri::State<'_, crate::thumb_service::ThumbState>, path: String, file: String,
+) -> Result<u64, String> {
+    let dirs = TorrentService::download_dir(&app)?;
+    crate::thumb_service::release_file(&thumbs, &file);
+    service.forget_exact(&dirs, &path, &file).await
+}

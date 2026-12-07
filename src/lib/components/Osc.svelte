@@ -7,6 +7,7 @@
   /// one rule is written against the ancestor with `:global`.
   import CastMenu from '$lib/components/CastMenu.svelte';
   import ChapterMenu from '$lib/components/ChapterMenu.svelte';
+  import DialogueMenu from '$lib/components/DialogueMenu.svelte';
   import Controls from '$lib/components/Controls.svelte';
   import QueueMenu from '$lib/components/QueueMenu.svelte';
   import SeekBar from '$lib/components/SeekBar.svelte';
@@ -63,6 +64,8 @@
       diagBusy={diag.busy}
       onDiagnose={(device) => void runDiagnosis(device)}
     />
+  {:else if overlays.menu === 'dialogue'}
+    <DialogueMenu />
   {:else if overlays.trackMenu}
     <!-- Keyed so a menu opened on the other kind starts on its first page. -->
     {#key overlays.trackMenu}

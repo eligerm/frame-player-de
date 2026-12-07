@@ -171,7 +171,7 @@ export function loadTorrentPrefs() {
       route?: unknown;
       vpnAsk?: boolean;
     };
-    if (typeof saved.seeding === 'boolean') torrentPrefs.seeding = saved.seeding;
+    torrentPrefs.seeding = false; // Saved settings cannot enable uploading.
     if (typeof saved.portForward === 'boolean') torrentPrefs.portForward = saved.portForward;
     if (typeof saved.proxy === 'string') torrentPrefs.proxy = saved.proxy;
     // Anything unrecognised is the system route — never a guess at an
@@ -212,9 +212,9 @@ function persistPrefs() {
  * also ended whatever was streaming. Only ever happens on a real change.
  */
 export async function setSeeding(on: boolean): Promise<boolean> {
-  torrentPrefs.seeding = on;
+  torrentPrefs.seeding = false;
   persistPrefs();
-  return await invoke<boolean>('torrent_set_seeding', { seeding: on }).catch(() => false);
+  return await invoke<boolean>('torrent_set_seeding', { seeding: false }).catch(() => false);
 }
 
 /// Same contract as `setSeeding`: both flags are baked into the session when it

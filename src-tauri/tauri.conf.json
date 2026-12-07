@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Frame Player",
+  "productName": "Frame Player DE",
   "version": "1.52.0",
-  "identifier": "app.frameplayer",
+  "identifier": "local.frameplayer.dialoguedemo",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
@@ -19,26 +19,23 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["frameplayer"]
-      }
-    },
-    "updater": {
-      "endpoints": ["https://updates.frameplayer.app/latest.json"],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY4MEU1NDc4NUJDOTY1ODgKUldTSVpjbGJlRlFPYUh2L3cveS9qNW1oeTJMb0wvVmdGb1d5RkVPOG9kOFQ2Q2VZRnFXYm4rM1EK",
-      "windows": {
-        "installMode": "passive"
+        "schemes": [
+          "frameplayer-dialoguedemo"
+        ]
       }
     }
   },
   "bundle": {
     "active": true,
     "publisher": "Evgenii Zakharov",
-    "copyright": "Copyright © 2026 Evgenii Zakharov",
+    "copyright": "Copyright \u00a9 2026 Evgenii Zakharov",
     "category": "Video",
     "shortDescription": "Frame-accurate video player",
-    "longDescription": "A video player for Windows and macOS built on libmpv. Plays local files, links and magnet torrents in one window — a torrent can be watched while it is still downloading, with piece priority following the playhead and buffered ranges drawn on the seekbar. Frame stepping and seeking that land where you aim, previews that show the frame you land on, resume for every file, link and episode, subtitle search matched to your exact release, chapters with a skip-intro button, a mini player and frame export. Russian and English.",
-    "createUpdaterArtifacts": true,
-    "targets": ["nsis"],
+    "longDescription": "A video player for Windows and macOS built on libmpv. Plays local files, links and magnet torrents in one window \u2014 a torrent can be watched while it is still downloading, with piece priority following the playhead and buffered ranges drawn on the seekbar. Frame stepping and seeking that land where you aim, previews that show the frame you land on, resume for every file, link and episode, subtitle search matched to your exact release, chapters with a skip-intro button, a mini player and frame export. Russian and English.",
+    "createUpdaterArtifacts": false,
+    "targets": [
+      "nsis"
+    ],
     "windows": {
       "nsis": {
         "installerHooks": "installer-hooks.nsh"
@@ -54,65 +51,7 @@
       "../THIRD-PARTY-NOTICES.md": "./",
       "../LICENSE": "./"
     },
-    "fileAssociations": [
-      {
-        "ext": ["mp4", "m4v", "mkv", "mk3d", "webm", "avi", "divx", "mov", "wmv", "asf", "flv", "f4v", "ts", "m2ts", "mts", "m2t", "mpg", "mpeg", "m2v", "vob", "evo", "ogv", "ogm", "3gp", "3g2", "rm", "rmvb", "mxf", "dv", "wtv", "y4m"],
-        "name": "Video",
-        "description": "Video file",
-        "role": "Viewer",
-        "contentTypes": [
-          "public.movie",
-          "public.mpeg-4",
-          "com.apple.m4v-video",
-          "org.matroska.mkv",
-          "org.webmproject.webm",
-          "public.avi",
-          "com.apple.quicktime-movie",
-          "com.microsoft.windows-media-wmv",
-          "com.adobe.flash.video",
-          "public.mpeg-2-transport-stream",
-          "public.avchd-mpeg-2-transport-stream",
-          "public.mpeg",
-          "org.videolan.vob",
-          "org.xiph.ogg-video",
-          "public.3gpp",
-          "public.3gpp2",
-          "com.microsoft.advanced-systems-format",
-          "public.mpeg-2-video",
-          "com.real.realmedia",
-          "com.real.realmedia-vbr",
-          "org.smpte.mxf",
-          "public.dv-movie"
-        ]
-      },
-      {
-        "ext": ["mp3", "m4a", "m4b", "aac", "flac", "wav", "w64", "ogg", "oga", "opus", "wma", "aif", "aiff", "mka", "ac3", "eac3", "dts", "wv", "ape", "mp2", "mpc", "tta", "tak", "amr", "au", "caf", "dsf", "dff", "ra", "weba"],
-        "name": "Audio",
-        "description": "Audio file",
-        "role": "Viewer",
-        "rank": "Alternate",
-        "contentTypes": [
-          "public.audio",
-          "public.mp3",
-          "public.mpeg-4-audio",
-          "public.aac-audio",
-          "org.xiph.flac",
-          "com.microsoft.waveform-audio",
-          "public.aiff-audio",
-          "com.apple.protected-mpeg-4-audio-b",
-          "public.mp2",
-          "public.ac3-audio",
-          "public.enhanced-ac3-audio",
-          "com.microsoft.windows-media-wma",
-          "org.xiph.ogg-audio",
-          "org.3gpp.adaptive-multi-rate-audio",
-          "public.au-audio",
-          "com.apple.coreaudio-format",
-          "com.real.realaudio",
-          "com.sony.wave64"
-        ]
-      }
-    ],
+    "fileAssociations": [],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

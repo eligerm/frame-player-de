@@ -32,7 +32,7 @@ pub const MENU_EVENT: &str = "frameplayer://menu";
 
 /// Where the About panel points. Mirrors `src/lib/links.ts`.
 const SITE_URL: &str = "https://frameplayer.app";
-const REPO_URL: &str = "https://github.com/risenxxx/frame-player";
+const REPO_URL: &str = "https://github.com/eligerm/frame-player-de";
 
 /// The language the menu was last built in, for the About panel, which is
 /// assembled when it is opened rather than when the menu is.
@@ -109,14 +109,14 @@ struct Strings {
 }
 
 const EN: Strings = Strings {
-    about: "About Frame Player",
-    credits: "Frame Player is free software under the GNU GPL, version 3 or later. It uses mpv, FFmpeg, libplacebo and other libraries under the LGPL and other licenses. Full texts are in LICENSE and THIRD-PARTY-NOTICES.md inside the application.",
+    about: "About Frame Player: DE",
+    credits: "Frame Player: DE is free software under the GNU GPL, version 3 or later. It uses mpv, FFmpeg, libplacebo and other libraries under the LGPL and other licenses. Full texts are in LICENSE and THIRD-PARTY-NOTICES.md inside the application.",
     settings: "Settings…",
     services: "Services",
-    hide: "Hide Frame Player",
+    hide: "Hide Frame Player: DE",
     hide_others: "Hide Others",
     show_all: "Show All",
-    quit: "Quit Frame Player",
+    quit: "Quit Frame Player: DE",
     file: "File",
     open: "Open Files…",
     open_link: "Open Location…",
@@ -148,14 +148,14 @@ const EN: Strings = Strings {
 };
 
 const RU: Strings = Strings {
-    about: "О Frame Player",
-    credits: "Frame Player — свободная программа под GNU GPL версии 3 или новее. Он использует mpv, FFmpeg, libplacebo и другие библиотеки — по LGPL и другим лицензиям. Полные тексты в LICENSE и THIRD-PARTY-NOTICES.md внутри приложения.",
+    about: "О Frame Player: DE",
+    credits: "Frame Player: DE — свободная программа под GNU GPL версии 3 или новее. Он использует mpv, FFmpeg, libplacebo и другие библиотеки — по LGPL и другим лицензиям. Полные тексты в LICENSE и THIRD-PARTY-NOTICES.md внутри приложения.",
     settings: "Параметры…",
     services: "Службы",
-    hide: "Скрыть Frame Player",
+    hide: "Скрыть Frame Player: DE",
     hide_others: "Скрыть остальные",
     show_all: "Показать все",
-    quit: "Завершить Frame Player",
+    quit: "Завершить Frame Player: DE",
     file: "Файл",
     open: "Открыть файлы…",
     open_link: "Открыть ссылку…",
@@ -187,14 +187,14 @@ const RU: Strings = Strings {
 };
 
 const ZH: Strings = Strings {
-    about: "关于 Frame Player",
-    credits: "Frame Player 是依据 GNU GPL 第 3 版或更高版本发布的自由软件。它使用了 mpv、FFmpeg、libplacebo 等库，这些库采用 LGPL 及其他许可证。完整的许可证文本见应用内的 LICENSE 和 THIRD-PARTY-NOTICES.md。",
+    about: "关于 Frame Player: DE",
+    credits: "Frame Player: DE 是依据 GNU GPL 第 3 版或更高版本发布的自由软件。它使用了 mpv、FFmpeg、libplacebo 等库，这些库采用 LGPL 及其他许可证。完整的许可证文本见应用内的 LICENSE 和 THIRD-PARTY-NOTICES.md。",
     settings: "设置…",
     services: "服务",
-    hide: "隐藏 Frame Player",
+    hide: "隐藏 Frame Player: DE",
     hide_others: "隐藏其他",
     show_all: "全部显示",
-    quit: "退出 Frame Player",
+    quit: "退出 Frame Player: DE",
     file: "文件",
     open: "打开文件…",
     open_link: "打开位置…",
@@ -246,7 +246,7 @@ pub fn build(app: &tauri::AppHandle<Wry>, locale: &str) -> tauri::Result<()> {
     let settings = MenuItem::with_id(app, "settings", s.settings, true, Some("CmdOrCtrl+,"))?;
     let app_menu = Submenu::with_items(
         app,
-        "Frame Player",
+        "Frame Player: DE",
         true,
         &[
             &about,
@@ -259,7 +259,7 @@ pub fn build(app: &tauri::AppHandle<Wry>, locale: &str) -> tauri::Result<()> {
             &PredefinedMenuItem::hide_others(app, Some(s.hide_others))?,
             &PredefinedMenuItem::show_all(app, Some(s.show_all))?,
             &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::quit(app, Some(s.quit))?,
+            &MenuItem::with_id(app, "de_quit", s.quit, true, Some("CmdOrCtrl+Q"))?,
         ],
     )?;
 
@@ -399,6 +399,11 @@ pub fn build(app: &tauri::AppHandle<Wry>, locale: &str) -> tauri::Result<()> {
     static HANDLER: Once = Once::new();
     HANDLER.call_once(|| {
         app.on_menu_event(|app, event| {
+            // AppKit's predefined Quit terminates before DE can negotiate cleanup.
+            if event.id().0 == "de_quit" {
+                if !crate::de_lifecycle::negotiate(app) { app.exit(0); }
+                return;
+            }
             if event.id().0 == "about" {
                 show_about(app);
                 return;
@@ -470,7 +475,7 @@ fn show_about(app: &tauri::AppHandle<Wry>) {
         }
 
         let options: Retained<AnyObject> = msg_send![class!(NSMutableDictionary), new];
-        let name = ns("Frame Player");
+        let name = ns("Frame Player: DE");
         let version = ns(&version);
         let copyright = ns("Copyright © 2026 Evgenii Zakharov");
         // An empty build version, or AppKit repeats the version after it in

@@ -12,7 +12,7 @@
 <plist version="1.0">
 <dict>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Frame Player looks for televisions and media receivers on your network so it can play videos on them.</string>
+    <string>Frame Player: DE looks for televisions and media receivers on your network so it can play videos on them.</string>
     <key>NSBonjourServices</key>
     <array>
         <string>_googlecast._tcp</string>
@@ -48,13 +48,12 @@
     <array>
         <dict>
             <key>CFBundleURLName</key>
-            <string>app.frameplayer</string>
+            <string>local.frameplayer.dialoguedemo</string>
             <key>CFBundleTypeRole</key>
             <string>Viewer</string>
             <key>CFBundleURLSchemes</key>
             <array>
-                <string>frameplayer</string>
-                <string>magnet</string>
+                <string>frameplayer-dialoguedemo</string>
             </array>
         </dict>
     </array>

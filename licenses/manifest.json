@@ -3,7 +3,7 @@
     "The third-party inventory THIRD-PARTY-NOTICES.md is generated from. Edited by hand;",
     "`scripts/gen-notices.mjs` renders it and, when the macOS library set is present, refuses",
     "to render if any shipped dylib has no entry here. That check is the whole point of the",
-    "`libs` field — a dependency added to the build lands in the notices or fails the gate.",
+    "`libs` field \u2014 a dependency added to the build lands in the notices or fails the gate.",
     "",
     "`license` is the license of THE ARTIFACT WE SHIP, which is not always the project's",
     "headline license. FFmpeg and mpv are the cases that matter: Homebrew's own formulae are",
@@ -13,12 +13,12 @@
     "`libs` lists the file stems shipped for that project (no version, no extension). An empty",
     "list means the project ships no file of its own: it is statically inside the prebuilt",
     "Windows libmpv-2.dll. Those entries cannot be verified against a closure, so they are",
-    "over-inclusive by design — listing a component the current upstream build happens not to",
+    "over-inclusive by design \u2014 listing a component the current upstream build happens not to",
     "carry costs nothing, while omitting one that it does carry is the actual violation.",
     "",
     "`patches` is what we changed in a project's own code. The LGPL allows that and asks that",
     "it be stated, so every file in patches/ has to be described in one `list` here, and the",
-    "generator refuses to render when one is not — or when one described here is gone. `date`",
+    "generator refuses to render when one is not \u2014 or when one described here is gone. `date`",
     "is when the change was made, `summary` is what a reader of the notices is told it does,",
     "and the files it touches are read out of the patch itself rather than written down."
   ],
@@ -30,7 +30,10 @@
       "text": "mpv",
       "url": "https://mpv.io/",
       "source": "https://github.com/mpv-player/mpv",
-      "libs": ["libmpv", "libmpv-2"],
+      "libs": [
+        "libmpv",
+        "libmpv-2"
+      ],
       "note": "Built with -Dgpl=false, which is what makes it LGPL rather than GPL-2.0-or-later. On macOS by scripts/build-macos-libs.sh, with the modifications listed above; on Windows this is upstream's own LGPL build, whose embedded configuration string records the same flag.",
       "patches": {
         "applies": "This concerns the macOS build only: on Windows mpv is upstream's own build, unmodified.",
@@ -56,9 +59,20 @@
       "url": "https://ffmpeg.org/",
       "source": "https://github.com/FFmpeg/FFmpeg",
       "libs": [
-        "libavcodec", "libavdevice", "libavfilter", "libavformat", "libavutil",
-        "libswresample", "libswscale",
-        "avcodec", "avdevice", "avfilter", "avformat", "avutil", "swresample", "swscale"
+        "libavcodec",
+        "libavdevice",
+        "libavfilter",
+        "libavformat",
+        "libavutil",
+        "libswresample",
+        "libswscale",
+        "avcodec",
+        "avdevice",
+        "avfilter",
+        "avformat",
+        "avutil",
+        "swresample",
+        "swscale"
       ],
       "note": "Built with --disable-gpl --disable-version3 --disable-nonfree, so no GPL-only component (libx264, libx265, libxvid, librubberband, libvidstab) is present. scripts/check-macos-licenses.sh enforces that before any set is published."
     },
@@ -69,7 +83,9 @@
       "text": "libmpv-wrapper",
       "url": "https://github.com/nini22P/libmpv-wrapper",
       "source": "https://github.com/nini22P/libmpv-wrapper",
-      "libs": ["libmpv-wrapper"]
+      "libs": [
+        "libmpv-wrapper"
+      ]
     },
     {
       "id": "libass",
@@ -78,7 +94,9 @@
       "text": "libass",
       "url": "https://github.com/libass/libass",
       "source": "https://github.com/libass/libass",
-      "libs": ["libass"]
+      "libs": [
+        "libass"
+      ]
     },
     {
       "id": "freetype",
@@ -87,7 +105,9 @@
       "text": "freetype",
       "url": "https://freetype.org/",
       "source": "https://gitlab.freedesktop.org/freetype/freetype",
-      "libs": ["libfreetype"],
+      "libs": [
+        "libfreetype"
+      ],
       "note": "Dual-licensed FTL or GPL-2.0-or-later; the FreeType License is the option taken."
     },
     {
@@ -97,8 +117,13 @@
       "text": "brotli",
       "url": "https://github.com/google/brotli",
       "source": "https://github.com/google/brotli",
-      "libs": ["libbrotlidec", "libbrotlicommon"],
-      "platforms": ["macos"],
+      "libs": [
+        "libbrotlidec",
+        "libbrotlicommon"
+      ],
+      "platforms": [
+        "macos"
+      ],
       "note": "Brought in by Homebrew's FreeType, which decodes WOFF2 fonts with it."
     },
     {
@@ -108,7 +133,9 @@
       "text": "harfbuzz",
       "url": "https://harfbuzz.github.io/",
       "source": "https://github.com/harfbuzz/harfbuzz",
-      "libs": ["libharfbuzz"]
+      "libs": [
+        "libharfbuzz"
+      ]
     },
     {
       "id": "fribidi",
@@ -117,7 +144,9 @@
       "text": "fribidi",
       "url": "https://github.com/fribidi/fribidi",
       "source": "https://github.com/fribidi/fribidi",
-      "libs": ["libfribidi"],
+      "libs": [
+        "libfribidi"
+      ],
       "note": "The project is distributed as GPL-2.0-or-later AND LGPL-2.1-or-later; the GPL half covers the command-line tool, which is not shipped. The library is LGPL."
     },
     {
@@ -127,7 +156,9 @@
       "text": "libplacebo",
       "url": "https://libplacebo.org/",
       "source": "https://code.videolan.org/videolan/libplacebo",
-      "libs": ["libplacebo"]
+      "libs": [
+        "libplacebo"
+      ]
     },
     {
       "id": "shaderc",
@@ -136,7 +167,10 @@
       "text": "shaderc",
       "url": "https://github.com/google/shaderc",
       "source": "https://github.com/google/shaderc",
-      "libs": ["libshaderc_shared", "libshaderc"]
+      "libs": [
+        "libshaderc_shared",
+        "libshaderc"
+      ]
     },
     {
       "id": "lcms2",
@@ -145,17 +179,21 @@
       "text": "lcms2",
       "url": "https://littlecms.com/",
       "source": "https://github.com/mm2/Little-CMS",
-      "libs": ["liblcms2"]
+      "libs": [
+        "liblcms2"
+      ]
     },
     {
       "id": "uchardet",
       "name": "uchardet",
-      "license": "MPL-1.1",
+      "license": "LGPL-2.1-or-later",
       "text": "uchardet",
       "url": "https://www.freedesktop.org/wiki/Software/uchardet/",
       "source": "https://gitlab.freedesktop.org/uchardet/uchardet",
-      "libs": ["libuchardet"],
-      "note": "Tri-licensed MPL-1.1 or GPL-2.0-or-later or LGPL-2.1-or-later; MPL-1.1 is the option taken."
+      "libs": [
+        "libuchardet"
+      ],
+      "note": "Tri-licensed under MPL-1.1, GPL-2.0-or-later or LGPL-2.1-or-later; DE distributes under the LGPL option. Matching source is included in the native source release archive."
     },
     {
       "id": "luajit",
@@ -164,7 +202,10 @@
       "text": "luajit",
       "url": "https://luajit.org/",
       "source": "https://github.com/LuaJIT/LuaJIT",
-      "libs": ["libluajit-5", "libluajit"]
+      "libs": [
+        "libluajit-5",
+        "libluajit"
+      ]
     },
     {
       "id": "libpng",
@@ -173,7 +214,10 @@
       "text": "libpng",
       "url": "http://www.libpng.org/pub/png/libpng.html",
       "source": "https://github.com/pnggroup/libpng",
-      "libs": ["libpng16", "libpng"]
+      "libs": [
+        "libpng16",
+        "libpng"
+      ]
     },
     {
       "id": "dav1d",
@@ -182,7 +226,9 @@
       "text": "dav1d",
       "url": "https://code.videolan.org/videolan/dav1d",
       "source": "https://code.videolan.org/videolan/dav1d",
-      "libs": ["libdav1d"]
+      "libs": [
+        "libdav1d"
+      ]
     },
     {
       "id": "libunibreak",
@@ -191,7 +237,9 @@
       "text": "libunibreak",
       "url": "https://github.com/adah1972/libunibreak",
       "source": "https://github.com/adah1972/libunibreak",
-      "libs": ["libunibreak"]
+      "libs": [
+        "libunibreak"
+      ]
     },
     {
       "id": "molten-vk",
@@ -200,8 +248,12 @@
       "text": "molten-vk",
       "url": "https://github.com/KhronosGroup/MoltenVK",
       "source": "https://github.com/KhronosGroup/MoltenVK",
-      "libs": ["libMoltenVK"],
-      "platforms": ["macos"]
+      "libs": [
+        "libMoltenVK"
+      ],
+      "platforms": [
+        "macos"
+      ]
     },
     {
       "id": "vulkan-loader",
@@ -210,7 +262,10 @@
       "text": "vulkan-loader",
       "url": "https://github.com/KhronosGroup/Vulkan-Loader",
       "source": "https://github.com/KhronosGroup/Vulkan-Loader",
-      "libs": ["libvulkan", "vulkan-1"],
+      "libs": [
+        "libvulkan",
+        "vulkan-1"
+      ],
       "note": "On Windows, vulkan-1.dll is the loader from LunarG's Vulkan Runtime, unmodified, and is used only on a system that has no loader of its own."
     },
     {
@@ -220,8 +275,12 @@
       "text": "libx11",
       "url": "https://gitlab.freedesktop.org/xorg/lib/libx11",
       "source": "https://gitlab.freedesktop.org/xorg/lib/libx11",
-      "libs": ["libX11"],
-      "platforms": ["macos"]
+      "libs": [
+        "libX11"
+      ],
+      "platforms": [
+        "macos"
+      ]
     },
     {
       "id": "libxau",
@@ -230,8 +289,12 @@
       "text": "libxau",
       "url": "https://gitlab.freedesktop.org/xorg/lib/libxau",
       "source": "https://gitlab.freedesktop.org/xorg/lib/libxau",
-      "libs": ["libXau"],
-      "platforms": ["macos"]
+      "libs": [
+        "libXau"
+      ],
+      "platforms": [
+        "macos"
+      ]
     },
     {
       "id": "libxdmcp",
@@ -240,8 +303,12 @@
       "text": "libxdmcp",
       "url": "https://gitlab.freedesktop.org/xorg/lib/libxdmcp",
       "source": "https://gitlab.freedesktop.org/xorg/lib/libxdmcp",
-      "libs": ["libXdmcp"],
-      "platforms": ["macos"]
+      "libs": [
+        "libXdmcp"
+      ],
+      "platforms": [
+        "macos"
+      ]
     },
     {
       "id": "libxcb",
@@ -250,8 +317,15 @@
       "text": "libxcb",
       "url": "https://gitlab.freedesktop.org/xorg/lib/libxcb",
       "source": "https://gitlab.freedesktop.org/xorg/lib/libxcb",
-      "libs": ["libxcb", "libxcb-shape", "libxcb-shm", "libxcb-xfixes"],
-      "platforms": ["macos"]
+      "libs": [
+        "libxcb",
+        "libxcb-shape",
+        "libxcb-shm",
+        "libxcb-xfixes"
+      ],
+      "platforms": [
+        "macos"
+      ]
     },
     {
       "id": "glib",
@@ -260,7 +334,10 @@
       "text": "LGPL-2.1",
       "url": "https://gitlab.gnome.org/GNOME/glib",
       "source": "https://gitlab.gnome.org/GNOME/glib",
-      "libs": ["libglib-2", "libglib"],
+      "libs": [
+        "libglib-2",
+        "libglib"
+      ],
       "note": "GLib's own COPYING is a symlink to the unmodified FSF text, which is what is reproduced here."
     },
     {
@@ -270,7 +347,9 @@
       "text": "gettext",
       "url": "https://www.gnu.org/software/gettext/",
       "source": "https://git.savannah.gnu.org/cgit/gettext.git",
-      "libs": ["libintl"],
+      "libs": [
+        "libintl"
+      ],
       "note": "Only the runtime library is shipped. The GPL-3.0 text in the gettext distribution covers its command-line tools, which are not."
     },
     {
@@ -280,7 +359,9 @@
       "text": "graphite2",
       "url": "https://github.com/silnrsi/graphite",
       "source": "https://github.com/silnrsi/graphite",
-      "libs": ["libgraphite2"],
+      "libs": [
+        "libgraphite2"
+      ],
       "note": "Quad-licensed LGPL-2.1-or-later, MPL-2.0, GPL-2.0-or-later or MIT; LGPL-2.1-or-later is the option taken."
     },
     {
@@ -290,7 +371,10 @@
       "text": "pcre2",
       "url": "https://pcre2project.github.io/pcre2/",
       "source": "https://github.com/PCRE2Project/pcre2",
-      "libs": ["libpcre2-8", "libpcre2"]
+      "libs": [
+        "libpcre2-8",
+        "libpcre2"
+      ]
     },
     {
       "id": "jpeg-turbo",
@@ -299,7 +383,9 @@
       "text": "jpeg-turbo",
       "url": "https://libjpeg-turbo.org/",
       "source": "https://github.com/libjpeg-turbo/libjpeg-turbo",
-      "libs": ["libjpeg"]
+      "libs": [
+        "libjpeg"
+      ]
     },
     {
       "id": "libarchive",
@@ -462,7 +548,7 @@
       "url": "https://fonts.google.com/specimen/Rubik",
       "source": "https://github.com/googlefonts/rubik",
       "libs": [],
-      "note": "The interface typeface, shipped as woff2 subsets in static/fonts/ so the player carries its own copy and renders identically offline. Not a library, hence no `libs`: the coverage check is about the dylib closure, and a font ships as an asset — which is exactly why it had no entry here until somebody looked. The OFL requires the copyright notice and licence to travel with the font, which is what this entry is for. The relay page does not redistribute it; it links to Google Fonts."
+      "note": "The interface typeface, shipped as woff2 subsets in static/fonts/ so the player carries its own copy and renders identically offline. Not a library, hence no `libs`: the coverage check is about the dylib closure, and a font ships as an asset \u2014 which is exactly why it had no entry here until somebody looked. The OFL requires the copyright notice and licence to travel with the font, which is what this entry is for. The relay page does not redistribute it; it links to Google Fonts."
     },
     {
       "id": "artcnn",

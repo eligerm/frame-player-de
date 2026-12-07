@@ -182,3 +182,7 @@ The MSE patch is a whole feature: re-applying it means fetching the PR again
 applying with `-p3`, adding the two dependency lines, and then running the four
 checks listed above — the fourth one especially, since the only thing that can
 say whether the handshake still interoperates is a real swarm.
+
+## DE: tauri-plugin-libmpv 0.3.2 (MPL-2.0)
+
+A complete registry source copy is kept in `tauri-plugin-libmpv/`, including LICENSE. DE adds `init_with_close_handling(bool)` in `src/lib.rs`; `init()` retains upstream's original default. The DE host passes false and negotiates file/mix cleanup before quitting, so a cancel decision cannot destroy mpv first. No decoder/wrapper implementation is changed. The modified source and license ship with the application source archive. Review this small seam and the host's close/quit handlers on every upstream update.
