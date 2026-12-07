@@ -1,5 +1,7 @@
 # DE build 6 — safety fixes and validation
 
+**Follow-up:** [real-media integration checks](BUILD-6-INTEGRATION-2026-12-07.md) now cover full-duration audio processing, a real encoded excerpt, automatic subtitles and cleanup. Live LG playback remains deferred at the user's request.
+
 Date: 7 December 2026. Stable upstream base: v1.52.0. This follows the [build 5 audit](AUDIT-2026-12-07.md).
 
 ## Fixed
