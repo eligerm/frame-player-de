@@ -2,7 +2,7 @@
 
 ## Build 5 cleanup and storage
 
-854 frontend tests passed. Native tests cover retained-mix eviction protection, variant discovery, symlink/path rejection, exact single-movie torrent cleanup and de-duplicated storage accounting. Type checks and production builds passed; imports/runes/CSS and notice-generation gates passed.
+855 frontend tests passed. Idle quits also offer existing managed downloads and cached TV mixes, without deleting external Desktop originals. Native tests cover retained-mix eviction protection, variant discovery, symlink/path rejection, exact single-movie torrent cleanup and de-duplicated storage accounting. Type checks and production builds passed; imports/runes/CSS and notice-generation gates passed.
 
 A separate native QA bundle (`local.frameplayer.de.qa`) rendered the permanent GB meter and breakdown. A real read-only Desktop movie triggered the pause-after-90% dialog. The corrected custom macOS Quit command displayed Retain/Delete/Cancel quit; Cancel left the QA app open. A clone of the real prepared full-movie TV mix was discovered in the same decision; choosing Retain wrote a persistent marker and then closed only QA. The user's installed DE PID stayed running, and its Dune source and prepared mix were not moved or deleted. No native GUI Delete action was performed against user media; destructive behavior was checked with mocks and isolated filesystem fixtures.
 

@@ -21,11 +21,12 @@ let teardown: (() => void) | undefined;
 let seq = 0;
 beforeEach(() => {
   vi.useFakeTimers(); vi.clearAllMocks(); localStorage.clear();
-  m.player.filePath = `/movies/movie-${++seq}.mkv`; m.playback.position = 95; m.playback.duration = 100; m.playback.paused = true; m.cast.active = false;
+  m.player.filePath = `/movies/movie-${++seq}.mkv`; m.playback.position = 95; m.playback.duration = 100; m.playback.paused = true; m.cast.active = false; m.session.preparedPath = '/cache/cast/mix.mkv';
   m.message.mockResolvedValue('Retain files'); m.property.mockResolvedValue(''); m.command.mockResolvedValue(null); m.end.mockResolvedValue(null);
   m.invoke.mockImplementation(async (name: string, args?: { path: string }) => {
     if (name === 'de_canonical_media_path') return args?.path;
     if (name === 'torrent_list') return [];
+    if (name === 'de_cached_variants') return ['/cache/cast/mix.mkv'];
     if (name === 'de_media_variants') return ['/cache/cast/mix.mkv'];
     if (name === 'paths_exist') return [true];
     return null;
@@ -83,5 +84,14 @@ it('a failed cache lookup cannot close the app or delete files', async () => {
   m.invoke.mockImplementation(async (name: string) => { if (name === 'torrent_list') throw new Error('unavailable'); });
   teardown = await initCleanup(); m.listener?.(); await vi.advanceTimersByTimeAsync(0);
   expect(m.invoke.mock.calls.some(([name]) => name === 'de_finish_quit')).toBe(false);
+  expect(m.command).not.toHaveBeenCalled();
+});
+
+it('quitting with no movie open still offers cached TV mixes and retains them', async () => {
+  m.player.filePath = ''; m.session.preparedPath = null as unknown as string;
+  teardown = await initCleanup(); m.listener?.(); await vi.advanceTimersByTimeAsync(0);
+  expect(m.message.mock.calls[0][0]).toContain('retain your cached media');
+  expect(m.invoke).toHaveBeenCalledWith('de_retain_variants', { paths: ['/cache/cast/mix.mkv'] });
+  expect(m.invoke.mock.calls.some(([name]) => name === 'de_finish_quit')).toBe(true);
   expect(m.command).not.toHaveBeenCalled();
 });

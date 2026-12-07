@@ -1609,6 +1609,7 @@ pub fn run() {
             de_storage::de_storage_summary,
             de_storage::de_canonical_media_path,
             cast::de_cache::de_media_variants,
+            cast::de_cache::de_cached_variants,
             cast::de_cache::de_retain_variants,
             cast::de_cache::de_delete_variants,
         ])

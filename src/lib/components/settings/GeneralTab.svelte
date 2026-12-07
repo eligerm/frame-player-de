@@ -2,6 +2,7 @@
   /// Settings → General: language, the controls and the pointer, the window,
   /// watching together, the watch history, a portable copy's handler,
   /// reporting a problem, and About.
+  import deBuild from '$lib/de/build.json';
   import { cleanup, setCleanupEnabled } from '$lib/de/cleanup.svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { openUrl } from '@tauri-apps/plugin-opener';
@@ -522,7 +523,7 @@
       {/if}
     </div>
   </div>
-  <p class="about-note">Independent demo build 3 · Based on stable 1.52.0. Torrent uploads are permanently disabled. Updates replace only this demo application; the official update channel is disconnected.</p>
+  <p class="about-note">DE build {deBuild.build} · Based on stable {deBuild.upstream}. Torrent uploads are permanently disabled. Updates replace only this demo application; the official update channel is disconnected.</p>
   <div class="about-links">
     <a
       class="about-link"

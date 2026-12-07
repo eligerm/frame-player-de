@@ -6,6 +6,7 @@ import subprocess
 import tarfile
 import json
 root = Path(__file__).resolve().parent.parent
+de_build = json.loads((root/'src/lib/de/build.json').read_text())
 app = root/'src-tauri/target/release/bundle/macos/Frame Player DE.app'
 assert app.is_dir(), 'Build the native app first'
 plistpath = app/'Contents/Info.plist'
@@ -42,7 +43,7 @@ with tarfile.open(resources/'dialogue-demo-source.tar.gz','w:gz') as archive:
         if not path.is_file() or name.startswith('dialogue-lab/samples/') or path.suffix in ('.log','.patch'): continue
         if name == 'dialogue-lab/test-results.txt': continue
         archive.add(path,arcname='Frame Player: DE Source/'+name,recursive=False)
-(resources/'build-info.json').write_text(json.dumps({'upstream':'v1.52.0','demoBuild':5,'revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'identifier':plist['CFBundleIdentifier'],'updates':'independent manual demo builds','torrentUploads':'hard-disabled'},indent=2))
+(resources/'build-info.json').write_text(json.dumps({'upstream':'v'+de_build['upstream'],'demoBuild':de_build['build'],'revision':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),'identifier':plist['CFBundleIdentifier'],'updates':'independent manual demo builds','torrentUploads':'hard-disabled'},indent=2))
 subprocess.run(['codesign','--force','--deep','--sign','-',str(app)],check=True)
 subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
 print(app)

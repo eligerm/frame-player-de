@@ -97,6 +97,34 @@ async function offer(s: CleanupSnapshot, quit: boolean): Promise<boolean> {
     return false;
   } finally { cleanup.busy = false; }
 }
+async function offerIdleCaches(): Promise<boolean> {
+  cleanup.busy = true;
+  try {
+    const rows = await invoke<Row[]>('torrent_list');
+    const variants = await invoke<string[]>('de_cached_variants');
+    if (!rows.length && !variants.length) return true;
+    const folders = rows.slice(0, 5).map(r => r.path.split(/[\\/]/).pop()).join('\n');
+    const answer = await withFileDialog(() => message(`Before quitting: retain your cached media?\n\n${rows.length} managed download folder(s):\n${folders}${rows.length > 5 ? '\n…and more' : ''}\n\n${variants.length} cached full-movie TV mix(es).\n\nRetain keeps these for future viewing. Delete cached files permanently removes ALL listed download folders, including unwatched episodes, and these TV mixes. Desktop originals, settings and your API key are kept.`, {
+      title: 'Frame Player: DE — Cached media', kind: 'warning',
+      buttons: { yes: 'Retain files', no: 'Delete cached files', cancel: 'Cancel quit' },
+    }));
+    if (answer === 'Retain files') {
+      if (variants.length) await invoke('de_retain_variants', { paths: variants });
+      return true;
+    }
+    if (answer !== 'Delete cached files') return false;
+    if (snapshot() || cast.active) throw new Error('Playback started while deciding. Nothing was removed.');
+    for (const row of rows) await invoke('torrent_forget', { path: row.path });
+    const exists = await invoke<boolean[]>('paths_exist', { paths: variants });
+    const remaining = variants.filter((_, i) => exists[i]);
+    if (remaining.length) await invoke('de_delete_variants', { paths: remaining });
+    return true;
+  } catch (e) {
+    showOsd('Cleanup could not finish; the app remains open.', { sub: String(e) });
+    return false;
+  } finally { cleanup.busy = false; }
+}
+
 async function requestQuit() {
   if (quitting) return;
   quitting = true;
@@ -106,6 +134,9 @@ async function requestQuit() {
     const s = snapshot() ?? last;
     if (cleanup.enabled && s) {
       active = offer(s, true);
+      if (!await active) return;
+    } else if (cleanup.enabled) {
+      active = offerIdleCaches();
       if (!await active) return;
     }
     flushPosition();

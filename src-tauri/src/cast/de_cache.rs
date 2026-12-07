@@ -91,3 +91,11 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 }
+
+/// Only full-movie files in the managed cast directory, for an explicitly listed idle-quit cleanup.
+#[tauri::command]
+pub fn de_cached_variants(app: tauri::AppHandle) -> Result<Vec<String>, String> {
+    let dir = crate::portable::cache_dir(&app)?.join("cast");
+    Ok(std::fs::read_dir(&dir).map(|entries| entries.flatten().map(|e| e.path())
+        .filter(|p| safe_file(&dir, p)).map(|p| p.to_string_lossy().into_owned()).collect()).unwrap_or_default())
+}
