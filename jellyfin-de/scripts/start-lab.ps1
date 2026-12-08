@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Starts only the isolated lab. Never stops or modifies the production service.
-param([string]$Root = (Join-Path $env:USERPROFILE 'DE-Jellyfin-Lab'), [switch]$ApiOnly, [switch]$Foreground)
+param([string]$Root = (Join-Path $env:USERPROFILE 'DE-Jellyfin-Lab'), [switch]$ApiOnly, [switch]$Foreground, [string]$LanAddress = '')
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Root = [IO.Path]::GetFullPath($Root).TrimEnd('\')
@@ -37,8 +37,14 @@ if (-not (Test-Path -LiteralPath $network)) {
 '@ | Set-Content -LiteralPath $network -Encoding UTF8
 }
 [xml]$net = Get-Content -LiteralPath $network
-if ($net.NetworkConfiguration.InternalHttpPort -ne '8097' -or $net.NetworkConfiguration.LocalNetworkAddresses.string -ne '127.0.0.1') {
-    throw 'Lab network settings are not loopback-only on port 8097. No server was started.'
+$expectedAddresses = @('127.0.0.1')
+if ($LanAddress) {
+    if (-not (Get-NetIPAddress -AddressFamily IPv4 -IPAddress $LanAddress -ErrorAction SilentlyContinue)) { throw 'LAN address is not assigned to this computer.' }
+    $expectedAddresses += $LanAddress
+}
+$actualAddresses = @($net.NetworkConfiguration.LocalNetworkAddresses.string)
+if ($net.NetworkConfiguration.InternalHttpPort -ne '8097' -or (Compare-Object ($expectedAddresses | Sort-Object) ($actualAddresses | Sort-Object))) {
+    throw 'Lab binding does not match the explicitly selected loopback/LAN mode. No server was started.'
 }
 # Process-local feature flag; no system environment or production configuration changes.
 $env:JELLYFIN_DE_AUDIO = '1'
@@ -48,7 +54,7 @@ if ($ApiOnly) { $arguments += '--nowebclient' } else { $arguments += @('--webdir
 if ($Foreground) {
     # Windows OpenSSH may terminate detached child processes when a session
     # closes. Keep this development session alive instead of installing a service.
-    Write-Output 'Running the isolated lab in this foreground session on loopback port 8097.'
+    Write-Output 'Running the isolated lab in this foreground session on port 8097 with the verified bindings.'
     $ErrorActionPreference = 'Continue'
     & $exe @arguments *> (Join-Path $log 'launcher.foreground.log')
     exit $LASTEXITCODE

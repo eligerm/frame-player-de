@@ -16,7 +16,7 @@ export function mountDEMenu(root, { layout = '5.1(side)', initial, onApply, onCl
         <p>Brings quiet and loud passages closer together.</p>
       </fieldset>
       <p class="de-status" role="status" aria-live="polite"></p>
-      <div class="de-actions"><button type="submit">Apply</button><button type="button" class="de-cancel">Cancel</button></div>
+      <div class="de-actions"><button type="button" class="de-apply">Apply</button><button type="button" class="de-cancel">Cancel</button></div>
     </form>`;
     const form = root.querySelector('form');
     const field = name => form.elements.namedItem(name);
@@ -33,14 +33,19 @@ export function mountDEMenu(root, { layout = '5.1(side)', initial, onApply, onCl
         field('enabled').disabled = busy || (!supported && !p.enabled);
         root.querySelector('fieldset').disabled = busy || !p.enabled || !supported;
         field('gainDb').disabled = busy || !p.dialogue;
-        root.querySelector('[type=submit]').disabled = busy || (p.enabled && !supported);
+        root.querySelector('.de-apply').disabled = busy || (p.enabled && !supported);
         root.querySelector('.de-cancel').disabled = busy;
         status.textContent = !supported ? 'This track is not supported. Choose surround audio with a discrete center channel.'
             : p.enabled && (p.dialogue || p.night) ? 'Enhanced audio will be stereo. Applying during playback may briefly buffer.' : 'Original audio selected.';
     }
     form.addEventListener('input', update);
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
+    // Some TV remote/browser paths emit change/click without input.
+    form.addEventListener('change', update);
+    form.addEventListener('click', event => {
+        if (event.target.matches('input[type=checkbox]')) update();
+    });
+    async function apply(event) {
+        event?.preventDefault();
         if (busy) return;
         const profile = read();
         try {
@@ -50,9 +55,25 @@ export function mountDEMenu(root, { layout = '5.1(side)', initial, onApply, onCl
             if (!disposed) status.textContent = 'Applied.';
         } catch (error) { if (!disposed) status.textContent = `Could not apply: ${error.message}`; }
         finally { busy = false; if (!disposed) { const message = status.textContent; update(); status.textContent = message; } }
-    });
+    }
+    root.querySelector('.de-apply').addEventListener('click', apply);
+    form.addEventListener('submit', apply);
     root.querySelector('.de-cancel').addEventListener('click', () => { if (!busy) onClose(); });
     form.addEventListener('keydown', event => {
+        // The dialog isolates player shortcuts; provide explicit remote Select
+        // behavior rather than relying on Jellyfin's document-level key handler.
+        if (['Enter', 'Select'].includes(event.key) || event.keyCode === 13) {
+            if (event.repeat) { event.preventDefault(); return; }
+            const target = event.target;
+            if (target.matches('input[type=checkbox]') && !target.matches(':disabled')) {
+                event.preventDefault();
+                target.checked = !target.checked;
+                update();
+            } else if (target.matches('button') && !target.matches(':disabled')) {
+                event.preventDefault();
+                target.click();
+            }
+        }
         if (['Escape', 'BrowserBack', 'GoBack'].includes(event.key) || event.keyCode === 461) { event.preventDefault(); if (!busy) onClose(); }
         // TV remotes often deliver arrows without native spatial navigation.
         if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
