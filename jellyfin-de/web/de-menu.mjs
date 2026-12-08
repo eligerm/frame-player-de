@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { LAYOUTS, processingGraph, validateProfile } from '../audio-profile.mjs';
+
+// Host-owned callback is the integration seam. This component never changes
+// playback, writes user preferences or requests a media URL on its own.
+export function mountDEMenu(root, { layout = '5.1(side)', initial, onApply, onClose = () => {} }) {
+    root.innerHTML = `<form class="de-menu" aria-label="DE Audio">
+      <h2>DE Audio</h2><p class="de-description">Blend in dialogue and soften volume changes.</p>
+      <label class="de-row"><span>Enable DE</span><input name="enabled" type="checkbox"></label>
+      <fieldset><legend>Audio enhancement</legend>
+        <label class="de-row"><span>Dialogue enhancement</span><input name="dialogue" type="checkbox"></label>
+        <label for="de-gain">Dialogue boost <output id="de-value"></output></label>
+        <input id="de-gain" name="gainDb" type="range" min="0" max="12" step="0.1" aria-describedby="de-gain-help">
+        <p id="de-gain-help">0 dB keeps the normal center blend. Increase gradually to bring dialogue forward.</p>
+        <label class="de-row"><span>Night mode</span><input name="night" type="checkbox"></label>
+        <p>Brings quiet and loud passages closer together.</p>
+      </fieldset>
+      <p class="de-status" role="status" aria-live="polite"></p>
+      <div class="de-actions"><button type="submit">Apply</button><button type="button" class="de-cancel">Cancel</button></div>
+    </form>`;
+    const form = root.querySelector('form');
+    const field = name => form.elements.namedItem(name);
+    const status = root.querySelector('.de-status');
+    let busy = false;
+    const p = validateProfile(initial ?? { enabled: false, dialogue: true, gainDb: 3, night: false });
+    for (const name of ['enabled', 'dialogue', 'night']) field(name).checked = p[name];
+    field('gainDb').value = p.gainDb;
+    const read = () => validateProfile({ enabled: field('enabled').checked, dialogue: field('dialogue').checked, gainDb: Number(field('gainDb').value), night: field('night').checked });
+    function update() {
+        const p = read(), supported = LAYOUTS.includes(layout);
+        root.querySelector('output').value = `${p.gainDb.toFixed(1)} dB`;
+        field('enabled').disabled = busy || !supported;
+        root.querySelector('fieldset').disabled = busy || !p.enabled || !supported;
+        field('gainDb').disabled = busy || !p.dialogue;
+        root.querySelector('[type=submit]').disabled = busy || (p.enabled && !supported);
+        status.textContent = !supported ? 'This track is not supported. Choose surround audio with a discrete center channel.'
+            : p.enabled && (p.dialogue || p.night) ? 'Enhanced audio will be stereo. Applying during playback may briefly buffer.' : 'Original audio selected.';
+    }
+    form.addEventListener('input', update);
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (busy) return;
+        const profile = read();
+        try {
+            const graph = processingGraph(layout, profile);
+            busy = true; update(); status.textContent = 'Applying…';
+            await onApply({ profile, layout, graph });
+            status.textContent = 'Applied.';
+        } catch (error) { status.textContent = `Could not apply: ${error.message}`; }
+        finally { busy = false; const message = status.textContent; update(); status.textContent = message; }
+    });
+    root.querySelector('.de-cancel').addEventListener('click', onClose);
+    form.addEventListener('keydown', event => {
+        if (['Escape', 'BrowserBack', 'GoBack'].includes(event.key) || event.keyCode === 461) { event.preventDefault(); onClose(); }
+        // TV remotes often deliver arrows without native spatial navigation.
+        if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+            const controls = [...form.querySelectorAll('input,button')].filter(el => !el.matches(':disabled'));
+            const index = controls.indexOf(document.activeElement);
+            event.preventDefault(); controls[(index + (event.key === 'ArrowDown' ? 1 : -1) + controls.length) % controls.length]?.focus();
+        }
+    });
+    update(); field('enabled').focus();
+    return { destroy() { root.replaceChildren(); } };
+}

@@ -1,5 +1,10 @@
 # Maintaining Frame Player: DE
 
+The separate [Jellyfin DE development](../jellyfin-de/README.md) records its own
+Server/Web baselines, integration seams and validation. It is not installed in
+the desktop app or the production Jellyfin service. Keep its owned modules and
+future upstream patches separate from the stable desktop porting seams below.
+
 Base: upstream stable `v1.52.0`. Keep the original application's identity, running process and data untouched. DE is a separately built application with bundle ID `local.frameplayer.dialoguedemo`.
 
 ## Complete DE change export

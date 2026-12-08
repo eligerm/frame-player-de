@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DE Audio — isolated development preview</title><link rel="stylesheet" href="de-menu.css">
+<style>body{background:#0b0f16;color:#e8eff7;font:16px system-ui;margin:32px auto;padding:0 20px;max-width:900px}header{margin-bottom:28px}h1{font-size:1.5rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#171c25;padding:18px;border-radius:12px}select,button{font:inherit}#preview-state{color:#86e0cb}label[for=layout]{margin-right:12px}</style>
+<header><h1>Frame Player: DE · Jellyfin development</h1><p>Isolated menu preview. No connection to playback, movies, or saved Jellyfin settings.</p>
+<label for="layout">Preview audio layout</label><select id="layout"><option>5.1(side)</option><option>5.1</option><option>7.1</option><option>3.0</option><option>stereo</option></select></header>
+<main id="menu"></main><p id="preview-state" role="status">No profile applied.</p><pre id="profile">Apply a profile to inspect its audio filter.</pre>
+<script type="module">
+import {mountDEMenu} from './de-menu.mjs';
+let menu;
+function mount(){menu?.destroy();menu=mountDEMenu(document.querySelector('#menu'),{
+ layout:document.querySelector('#layout').value,
+ onApply:async result=>{document.querySelector('#profile').textContent=JSON.stringify(result,null,2);document.querySelector('#preview-state').textContent='Preview profile applied. Live playback unchanged.'},
+ onClose:()=>{document.querySelector('#preview-state').textContent='Changes cancelled. Live playback unchanged.';mount()}
+})}
+document.querySelector('#layout').addEventListener('change',mount);mount();
+</script></html>
