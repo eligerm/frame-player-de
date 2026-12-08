@@ -1,0 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+.de-dialog{border:0;padding:0;background:transparent;max-width:min(94vw,620px);max-height:90vh;overflow:auto;color:inherit}
+.de-dialog::backdrop{background:rgba(0,0,0,.7)}
+.de-dialog .de-menu{max-width:100%;margin:0}

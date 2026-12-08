@@ -22,6 +22,7 @@ export function mountDEMenu(root, { layout = '5.1(side)', initial, onApply, onCl
     const field = name => form.elements.namedItem(name);
     const status = root.querySelector('.de-status');
     let busy = false;
+    let disposed = false;
     const p = validateProfile(initial ?? { enabled: false, dialogue: true, gainDb: 3, night: false });
     for (const name of ['enabled', 'dialogue', 'night']) field(name).checked = p[name];
     field('gainDb').value = p.gainDb;
@@ -29,10 +30,11 @@ export function mountDEMenu(root, { layout = '5.1(side)', initial, onApply, onCl
     function update() {
         const p = read(), supported = LAYOUTS.includes(layout);
         root.querySelector('output').value = `${p.gainDb.toFixed(1)} dB`;
-        field('enabled').disabled = busy || !supported;
+        field('enabled').disabled = busy || (!supported && !p.enabled);
         root.querySelector('fieldset').disabled = busy || !p.enabled || !supported;
         field('gainDb').disabled = busy || !p.dialogue;
         root.querySelector('[type=submit]').disabled = busy || (p.enabled && !supported);
+        root.querySelector('.de-cancel').disabled = busy;
         status.textContent = !supported ? 'This track is not supported. Choose surround audio with a discrete center channel.'
             : p.enabled && (p.dialogue || p.night) ? 'Enhanced audio will be stereo. Applying during playback may briefly buffer.' : 'Original audio selected.';
     }
@@ -45,13 +47,13 @@ export function mountDEMenu(root, { layout = '5.1(side)', initial, onApply, onCl
             const graph = processingGraph(layout, profile);
             busy = true; update(); status.textContent = 'Applying…';
             await onApply({ profile, layout, graph });
-            status.textContent = 'Applied.';
-        } catch (error) { status.textContent = `Could not apply: ${error.message}`; }
-        finally { busy = false; const message = status.textContent; update(); status.textContent = message; }
+            if (!disposed) status.textContent = 'Applied.';
+        } catch (error) { if (!disposed) status.textContent = `Could not apply: ${error.message}`; }
+        finally { busy = false; if (!disposed) { const message = status.textContent; update(); status.textContent = message; } }
     });
-    root.querySelector('.de-cancel').addEventListener('click', onClose);
+    root.querySelector('.de-cancel').addEventListener('click', () => { if (!busy) onClose(); });
     form.addEventListener('keydown', event => {
-        if (['Escape', 'BrowserBack', 'GoBack'].includes(event.key) || event.keyCode === 461) { event.preventDefault(); onClose(); }
+        if (['Escape', 'BrowserBack', 'GoBack'].includes(event.key) || event.keyCode === 461) { event.preventDefault(); if (!busy) onClose(); }
         // TV remotes often deliver arrows without native spatial navigation.
         if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
             const controls = [...form.querySelectorAll('input,button')].filter(el => !el.matches(':disabled'));
@@ -60,5 +62,5 @@ export function mountDEMenu(root, { layout = '5.1(side)', initial, onApply, onCl
         }
     });
     update(); field('enabled').focus();
-    return { destroy() { root.replaceChildren(); } };
+    return { destroy() { disposed = true; root.replaceChildren(); } };
 }

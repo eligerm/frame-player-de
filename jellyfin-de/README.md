@@ -1,10 +1,12 @@
-# DE for Jellyfin — development increment 1
+# DE for Jellyfin — isolated integration development
 
-This directory starts the Jellyfin integration of Frame Player: DE. It is **not
-installed into Jellyfin**, and does not yet enhance streams on the LG. The menu
-is a working development preview; Apply validates and displays a profile, not a
-live playback operation. No user media, credentials, downloaded dependencies or
-Jellyfin binaries belong in this directory or its Git history.
+This directory contains the Jellyfin integration of Frame Player: DE. It is
+**not installed in the production Jellyfin service**, and enhanced playback on
+the LG has not yet been validated. The standalone preview below only displays
+a profile. The version-pinned Server/Web integration separately wires the menu
+to per-playback streaming requests. See [integration/build instructions](INTEGRATION.md)
+and [validation](VALIDATION.md) for the current tested scope. No user media,
+credentials, downloaded dependencies or Jellyfin binaries belong in Git history.
 
 ## Run the isolated preview
 
@@ -54,13 +56,22 @@ Web `src/components/playback/playbackmanager.js` uses `changeStream` at the
 current playback ticks when changing an audio stream. That provides a pattern
 for preserving position, but does not itself support arbitrary custom filters.
 
-The preferred next experiment is a narrowly patched **isolated** Server/Web
-pair that carries a validated, per-playback DE profile through playback-info
-and HLS requests to this encoding seam. Preserve the rest of Jellyfin's filter
-chain, subtitle synchronization and codec negotiation. Investigate plugin-owned
-profile endpoints separately; keep the unavoidable server seam small. Do not
-use an FFmpeg executable wrapper to rewrite arbitrary commands or a global
-transcoding preference to implement per-viewer controls.
+The version-pinned patch scripts now assemble an **isolated** Server/Web pair.
+The web client requests a transcoding source, preserving Jellyfin's selected
+audio/subtitle indexes and playback position. It attaches a validated profile
+to the returned streaming URL. The server reads the profile from existing
+stream-option query parameters, independently checks user/library permissions
+and the selected track's layout, and forces stereo AAC encoding. This replaces
+the ordinary downmix and preserves subsequent timestamp filters. Off leaves
+the original path unchanged. Live subtitle/HDR behavior still requires testing.
+
+The server seam is gated by the process-only `JELLYFIN_DE_AUDIO=1` flag. There is
+no FFmpeg command wrapper, arbitrary client filter, global audio preference or
+production database change. Playback profiles are held per player/item, not
+persisted across users. Requests capture immutable profiles, overlapping DE
+changes are rejected, and a failed restart rolls the stored profile back.
+This does not yet guarantee automatic restoration after a failed media load;
+real playback and failure-recovery tests remain a release gate.
 
 ## Next implementation gates
 

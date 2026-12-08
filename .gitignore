@@ -1,4 +1,7 @@
 .DS_Store
+jellyfin-de/test/native/bin/
+jellyfin-de/test/native/obj/
+jellyfin-de/scripts/__pycache__/
 node_modules
 /build
 /.svelte-kit
